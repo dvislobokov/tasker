@@ -5,6 +5,9 @@ cargo build --release --locked --bin tasker
 target="target"
 if [ -n "$(printenv CARGO_TARGET_DIR || true)" ]; then target="$CARGO_TARGET_DIR"; fi
 arch="$(uname -m)"
+version="$("$target/release/tasker" --version)"
+version="${version#Tasker }"
+test -n "$version"
 case "$(uname -s)" in
     Linux)
         name="Tasker-Linux-$arch"
@@ -28,6 +31,8 @@ case "$(uname -s)" in
         cp "$target/release/tasker" "$app/MacOS/Tasker"
         chmod +x "$app/MacOS/Tasker"
         cp packaging/Tasker.plist "$app/Info.plist"
+        plutil -replace CFBundleShortVersionString -string "$version" "$app/Info.plist"
+        plutil -replace CFBundleVersion -string "$version" "$app/Info.plist"
         plutil -lint "$app/Info.plist"
         cp assets/licenses/* "$resources/licenses/"
         cp vendor/gpui/LICENSE-APACHE "$resources/licenses/gpui-APACHE.txt"
@@ -42,8 +47,17 @@ case "$(uname -s)" in
         done
         iconutil -c icns dist/Tasker.iconset -o "$resources/Tasker.icns"
         codesign --force --sign - dist/Tasker.app
+        codesign --verify --strict dist/Tasker.app
+        test "$(lipo -archs "$app/MacOS/Tasker")" = "$arch"
         ditto -c -k --keepParent dist/Tasker.app "dist/Tasker-macOS-$arch.zip"
-        printf '%s\n' "dist/Tasker-macOS-$arch.zip"
+        stage="$(mktemp -d)"
+        trap 'rm -rf "$stage"' EXIT
+        ditto dist/Tasker.app "$stage/Tasker.app"
+        ln -s /Applications "$stage/Applications"
+        image="dist/Tasker-macOS-$arch.dmg"
+        hdiutil create -quiet -ov -volname Tasker -srcfolder "$stage" -format UDZO "$image"
+        hdiutil verify "$image"
+        printf '%s\n' "dist/Tasker-macOS-$arch.zip" "$image"
         ;;
     *) printf '%s\n' "Tasker packaging supports Linux and macOS." >&2; exit 1 ;;
 esac

@@ -10,6 +10,7 @@ cargo +stable-%ARCH%-pc-windows-msvc build --release --locked --bin tasker || go
 if not exist "%OUT%\licenses" mkdir "%OUT%\licenses" || goto failed
 copy /Y "%CARGO_TARGET_DIR%\release\tasker.exe" "%OUT%\Tasker.exe" >nul || goto failed
 copy /Y "README.md" "%OUT%\" >nul || goto failed
+copy /Y "docs\guide.ru.md" "%OUT%\" >nul || goto failed
 copy /Y "assets\licenses\*.txt" "%OUT%\licenses\" >nul || goto failed
 copy /Y "vendor\gpui\LICENSE-APACHE" "%OUT%\licenses\gpui-APACHE.txt" >nul || goto failed
 copy /Y "vendor\gpui\TASKER.md" "%OUT%\licenses\gpui-changes.md" >nul || goto failed
