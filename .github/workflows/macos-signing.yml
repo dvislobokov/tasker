@@ -1,0 +1,154 @@
+name: Sign macOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: macos-signing-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source:
+    name: Select a verified build of this commit
+    if: github.repository == 'dvislobokov/tasker' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run_id: ${{ steps.build.outputs.run_id }}
+    steps:
+      - id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow build.yml \
+            --event push --branch main --commit "$GITHUB_SHA" --status success \
+            --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          if ! [[ "$run_id" =~ ^[0-9]+$ ]]; then
+            echo "::error::Wait for Build to succeed on main at $GITHUB_SHA before requesting signing."
+            exit 1
+          fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          echo "Signing $GITHUB_SHA from [Build $run_id]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run_id)." >> "$GITHUB_STEP_SUMMARY"
+
+  sign:
+    name: Sign and notarize ${{ matrix.arch }}
+    needs: source
+    runs-on: ${{ matrix.runner }}
+    environment: macos-signing
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: macos-15-intel, artifact: tasker-macos-amd64 }
+          - { arch: arm64, runner: macos-15, artifact: tasker-macos-arm64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /Cargo.toml
+            /scripts/sign-macos.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Fetch the disk image from the verified run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.source.outputs.run_id }}
+          name: ${{ matrix.artifact }}
+          path: input
+
+      - name: Fetch the matching checksum list
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.source.outputs.run_id }}
+          name: tasker-checksums
+          path: input
+
+      - name: Check the original bundle before providing credentials
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: bash scripts/sign-macos.sh prepare
+
+      - name: Sign and staple the app and disk image
+        env:
+          ARCH: ${{ matrix.arch }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_DEVELOPER_ID_P12_BASE64: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
+          APPLE_DEVELOPER_ID_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_PASSWORD }}
+          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: bash scripts/sign-macos.sh sign
+
+      - name: Save notarized packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tasker-signed-macos-${{ matrix.arch }}
+          path: |
+            signed/*.dmg
+            signed/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  verify:
+    name: Check Gatekeeper and launch on ${{ matrix.arch }}
+    needs: sign
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: macos-15-intel }
+          - { arch: arm64, runner: macos-15 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /Cargo.toml
+            /scripts/verify-macos.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tasker-signed-macos-${{ matrix.arch }}
+          path: signed
+      - name: Verify the DMG and ZIP on a fresh machine
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: bash scripts/verify-macos.sh
+
+  checksums:
+    name: Verify signed package inventory
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: tasker-signed-macos-*
+          merge-multiple: true
+          path: signed
+      - working-directory: signed
+        run: |
+          files=(Tasker-macOS-{arm64,x86_64}.{dmg,zip})
+          for file in "${files[@]}"; do test -s "$file"; done
+          sha256sum "${files[@]}" > SHA256SUMS-macOS.txt
+          sha256sum -c SHA256SUMS-macOS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tasker-signed-checksums
+          path: signed/SHA256SUMS-macOS.txt
+          if-no-files-found: error
+          retention-days: 7

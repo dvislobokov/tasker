@@ -66,7 +66,16 @@ cargo run --locked --release
 sh scripts/package-unix.sh
 ```
 
-If the compiler is missing in Xcode 26, install it with `xcodebuild -downloadComponent metalToolchain`. The script builds `dist/Tasker.app`, adds an icon and version metadata, applies an ad hoc signature and packages a ZIP and [disk image](https://keith.github.io/xcode-man-pages/hdiutil.1.html). The GitHub workflow publishes the DMG for each architecture. Public Developer ID signing and notarization are not configured.
+If the compiler is missing in Xcode 26, install it with `xcodebuild -downloadComponent metalToolchain`. The script builds `dist/Tasker.app`, adds an icon and version metadata, applies an ad hoc signature and packages a ZIP and [disk image](https://keith.github.io/xcode-man-pages/hdiutil.1.html). The regular Build workflow produces a DMG for each architecture. The original v0.1.0 downloads use ad hoc signatures.
+
+### Developer ID verification builds
+
+1. Wait for **Build** to pass on the desired `main` commit. Run [Sign macOS](https://github.com/dvislobokov/tasker/actions/workflows/macos-signing.yml) manually from `main`. It selects the successful push build for that exact commit.
+2. Check the commit and source run before approving the `macos-signing` environment. Only `main` is eligible. The signing jobs compare the original images with the build checksums and verify the bundle ID, version and CPU architecture.
+3. Wait for both native runners to sign with Developer ID and the hardened runtime. They submit the app and then the signed disk image to [Apple's notary service](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow). The final ZIP contains the app with its ticket attached.
+4. Download the two `tasker-signed-macos-*` artifacts and `tasker-signed-checksums` after verification. Fresh runners check code signatures, tickets, Gatekeeper and the executable in each format. The artifacts expire after seven days. This workflow has read-only repository access and creates no tag or release.
+
+Keep the six secrets in the protected environment. Use `APPLE_TEAM_ID`, `APPLE_DEVELOPER_ID_P12_BASE64` and `APPLE_DEVELOPER_ID_PASSWORD` for signing, and `APPLE_API_KEY_P8_BASE64`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER_ID` for notarization. Only the signing step receives their values. The temporary keychain and private files are removed when the step exits.
 
 ## Check a change
 
