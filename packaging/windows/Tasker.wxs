@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Tasker" Manufacturer="dvislobokov" Language="1033"
+           Version="$(var.TaskerVersion)" UpgradeCode="7AF23AC2-D104-4F29-8629-34FA99003D74">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" />
+    <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of Tasker is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="Tasker.ico" SourceFile="$(var.TaskerIcon)" />
+    <Property Id="ARPPRODUCTICON" Value="Tasker.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/dvislobokov/tasker" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/dvislobokov/tasker/issues" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLFOLDER" Name="Tasker">
+          <Component Id="TaskerApplication" Guid="*" Win64="yes">
+            <File Id="TaskerExe" Name="Tasker.exe" Source="$(var.TaskerExe)" KeyPath="yes">
+              <Shortcut Id="TaskerStart" Directory="ProgramMenuFolder" Name="Tasker"
+                        Advertise="yes" WorkingDirectory="INSTALLFOLDER" Icon="Tasker.ico" />
+            </File>
+          </Component>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder" />
+    </Directory>
+    <Feature Id="Tasker" Title="Tasker" Level="1">
+      <ComponentRef Id="TaskerApplication" />
+      <ComponentGroupRef Id="SupportFiles" />
+    </Feature>
+  </Product>
+</Wix>

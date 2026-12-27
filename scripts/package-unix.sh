@@ -15,7 +15,7 @@ case "$(uname -s)" in
         mkdir -p "$package/licenses" "$package/assets/apps"
         cp "$target/release/tasker" "$package/tasker"
         chmod +x "$package/tasker"
-        cp README.md build.md packaging/tasker.desktop assets/apps/tasker.png "$package/"
+        cp README*.md build.md packaging/tasker.desktop assets/apps/tasker.png "$package/"
         cp -R docs "$package/"
         for icon in tasker windows linux apple; do
             cp "assets/apps/$icon.png" "$package/assets/apps/"

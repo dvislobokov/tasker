@@ -9,7 +9,7 @@ if not defined CARGO_TARGET_DIR set "CARGO_TARGET_DIR=target"
 cargo +stable-%ARCH%-pc-windows-msvc build --release --locked --bin tasker || goto failed
 if not exist "%OUT%\licenses" mkdir "%OUT%\licenses" || goto failed
 copy /Y "%CARGO_TARGET_DIR%\release\tasker.exe" "%OUT%\Tasker.exe" >nul || goto failed
-copy /Y "README.md" "%OUT%\" >nul || goto failed
+copy /Y "README*.md" "%OUT%\" >nul || goto failed
 if not exist "%OUT%\docs\screenshots" mkdir "%OUT%\docs\screenshots" || goto failed
 if not exist "%OUT%\docs\releases" mkdir "%OUT%\docs\releases" || goto failed
 if not exist "%OUT%\assets\apps" mkdir "%OUT%\assets\apps" || goto failed

@@ -18,7 +18,7 @@ install -Dm644 packaging/tasker.desktop "$stage/usr/share/applications/tasker.de
 install -Dm644 assets/icons/tasker.svg "$stage/usr/share/icons/hicolor/scalable/apps/tasker.svg"
 sed -i 's/#171d29/#2055d6/' "$stage/usr/share/icons/hicolor/scalable/apps/tasker.svg"
 install -d "$stage/usr/share/doc/tasker/assets/apps" "$stage/usr/share/licenses/tasker"
-install -m644 README.md build.md "$stage/usr/share/doc/tasker/"
+install -m644 README*.md build.md "$stage/usr/share/doc/tasker/"
 cp -a docs "$stage/usr/share/doc/tasker/"
 install -m644 assets/apps/{tasker,windows,linux,apple}.png "$stage/usr/share/doc/tasker/assets/apps/"
 licenses="$stage/usr/share/licenses/tasker"

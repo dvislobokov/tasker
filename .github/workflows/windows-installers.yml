@@ -1,0 +1,100 @@
+name: Windows installers
+
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published Tasker version without v (for example 0.1.0)
+        required: true
+        type: string
+      zip_sha256:
+        description: Expected SHA-256 of the published Windows AMD64 ZIP
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  installers:
+    name: Windows AMD64 · Setup and MSI
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get the tested ZIP from this build
+        if: inputs.version == ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tasker-windows-amd64
+          path: dist
+
+      - name: Fetch and verify a published ZIP for a manual rebuild
+        if: inputs.version != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          EXPECTED_HASH: ${{ inputs.zip_sha256 }}
+        run: |
+          if ($env:VERSION -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$' -or $env:EXPECTED_HASH -notmatch '^[0-9a-f]{64}$') {
+            throw 'Supply a three-part release version and a 64-digit SHA-256 digest.'
+          }
+          $zip = 'Tasker-Windows-x86_64.zip'
+          gh release download "v$env:VERSION" --repo "$env:GITHUB_REPOSITORY" -p $zip -D dist
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash -LiteralPath "dist\$zip").Hash -ne $env:EXPECTED_HASH) {
+            throw 'Published ZIP does not match the supplied SHA-256 digest.'
+          }
+
+      - name: Build, install, test and uninstall both packages
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          $version = $env:VERSION
+          if (!$version) {
+            $line = Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"' | Select-Object -First 1
+            $version = $line.Matches[0].Groups[1].Value
+          }
+          $dir = Join-Path $env:RUNNER_TEMP 'Tasker portable'
+          Expand-Archive -LiteralPath 'dist\Tasker-Windows-x86_64.zip' -DestinationPath $dir
+          $source = Join-Path $dir 'Tasker-Windows-x86_64'
+          .\scripts\package-windows.ps1 -SourceDir $source
+          .\scripts\test-windows-installers.ps1 -SourceDir $source -Version $version
+
+      - name: Upload Setup EXE
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tasker-windows-amd64-setup
+          path: dist/Tasker-Windows-x86_64-Setup.exe
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Upload MSI
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tasker-windows-amd64-msi
+          path: dist/Tasker-Windows-x86_64.msi
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Compute supplemental checksums for a manual rebuild
+        if: inputs.version != ''
+        shell: bash
+        working-directory: dist
+        run: |
+          sha256sum Tasker-Windows-x86_64-Setup.exe Tasker-Windows-x86_64.msi > SHA256SUMS-Windows.txt
+          sha256sum -c SHA256SUMS-Windows.txt
+
+      - name: Upload supplemental checksums
+        if: inputs.version != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tasker-windows-checksums
+          path: dist/SHA256SUMS-Windows.txt
+          if-no-files-found: error

@@ -16,6 +16,25 @@ cargo +stable-x86_64-pc-windows-msvc run --locked --release
 
 The script uses the MSVC toolchain and puts the portable ZIP and its unpacked directory in `dist`. Close a running copy from that directory before replacing it.
 
+### Windows installers
+
+For the optional installers, use [Inno Setup 6.7](https://jrsoftware.org/isinfo.php) and [WiX Toolset 3.14](https://github.com/wixtoolset/wix3/releases). The [Windows 2025 runner](https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-Readme.md) includes both toolchains. Locally, install them in their default locations or add `ISCC.exe`, `heat.exe`, `candle.exe` and `light.exe` to `PATH`.
+
+After building the ZIP, run the following command in PowerShell.
+
+```powershell
+.\scripts\package-windows.ps1
+```
+
+The script reads the x64 executable and supporting files from `dist/Tasker-Windows-x86_64`. To package a trusted, extracted ZIP, pass its inner directory with `-SourceDir`. Both packages use the version reported by `Tasker.exe --version`.
+
+| Output in `dist/` | Installation |
+| --- | --- |
+| `Tasker-Windows-x86_64-Setup.exe` | Current user, localized wizard, optional desktop shortcut |
+| `Tasker-Windows-x86_64.msi` | All users, administrator privileges, suitable for managed deployments |
+
+Keep the Inno Setup `AppId` and WiX `UpgradeCode` stable across releases. Both formats create a Start menu entry and support removal from Windows Settings. The packages are unsigned.
+
 ## Linux x86-64
 
 On Ubuntu, install the build dependencies and the tools for all three packages.
@@ -84,6 +103,8 @@ After adding Japanese characters, regenerate the three embedded font weights fro
 
 ## GitHub Actions
 
-[Build](https://github.com/dvislobokov/tasker/actions/workflows/build.yml) runs for code pushes to `main`, pull requests, manual runs and version tags. Each native runner tests the release profile before packaging. The Linux runner builds all three formats from one executable. The last verification job checks the six artifacts and writes `SHA256SUMS.txt`.
+[Build](https://github.com/dvislobokov/tasker/actions/workflows/build.yml) runs for pushes to `main`, pull requests, manual runs and version tags. Each native runner tests the release profile before packaging. The Linux runner builds all three formats from one executable. A clean Windows runner builds both installers from the verified ZIP, installs each package, compares every installed payload file with the ZIP, checks the Start menu shortcut, tests the version and language, then uninstalls it. The verification job checks all eight packages and writes `SHA256SUMS.txt`.
+
+To package an existing release without rebuilding Rust, run [Windows installers](https://github.com/dvislobokov/tasker/actions/workflows/windows-installers.yml) manually. Enter the version without `v` and the Windows ZIP digest from that release's checksum file. This read-only workflow verifies the archive before unpacking it and returns the two installers and `SHA256SUMS-Windows.txt` as Actions artifacts. It never publishes or replaces release files.
 
 For a release, update the version in `Cargo.toml` and the lockfile, add `docs/releases/<version>.md` and verify the build on `main`. Push a tag matching `v<version>` on that commit. Only the tag job can create a release. A version mismatch or a failed build stops publication.
