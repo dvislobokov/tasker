@@ -27,7 +27,7 @@ sudo apt-get install -y --no-install-recommends \
   libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev \
   libxcb1-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-render0-dev \
   libx11-xcb-dev libzstd-dev libasound2-dev desktop-file-utils \
-  dpkg-dev rpm cpio squashfs-tools curl ca-certificates
+  dpkg-dev rpm cpio squashfs-tools patchelf curl ca-certificates
 cargo run --locked --release
 bash scripts/package-linux.sh
 ```
@@ -62,11 +62,20 @@ The process tests only control child processes they spawn. One ignored test is t
 
 Run the optional window test in an interactive Windows session with `cargo +stable-x86_64-pc-windows-msvc test --locked --release --test windows_chrome -- --ignored`. It opens its own window, checks the caption and buttons, then closes it.
 
+## Translations
+
+Tasker detects the system language at launch and falls back to English. Run `cargo run --locked -- --language ja` to preview a translation or `cargo run --locked -- --print-language` to check detection without a desktop session.
+
+Change the same key in all five UTF-8 files in `locales/`. Number arguments from `{0}` and keep each one exactly once, in the order the language requires. The build checks keys and placeholders and generates typed Rust functions. Translated strings require no runtime files.
+
+After adding Japanese characters, regenerate the three embedded font weights from [Noto Sans JP](https://github.com/google/fonts/tree/main/ofl/notosansjp). Run `python scripts/subset-japanese.py 'NotoSansJP[wght].ttf'` with fontTools 4.69.1. The script checks that the subset covers the Japanese strings and printable ASCII.
+
 ## Repository layout
 
 | Path | Responsibility |
 | --- | --- |
 | `src/ui/` | GPUI views, keyboard input, process tree and charts |
+| `src/i18n.rs`, `locales/`, `build/locales.rs` | Language selection, translations and compile-time checks |
 | `src/monitor.rs`, `src/monitor/apps.rs` | Snapshots, socket ownership, executable aliases and application icons |
 | `src/gpu/`, `src/storage/`, `src/platform/` | Native sensors, process actions, services, startup and logs |
 | `src/worker.rs`, `src/data.rs` | Background operations and time series |

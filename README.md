@@ -38,16 +38,18 @@
 
 [Release notes](docs/releases/0.1.0.md) · [SHA-256 checksums](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt) · [Installation](docs/guide.md#install) · [GitHub Actions](https://github.com/dvislobokov/tasker/actions/workflows/build.yml)
 
-The interface is currently in Russian. The Windows build is unsigned. Mac builds use ad hoc signatures and have not been notarized.
+Tasker follows your [system language](docs/guide.md#language) and defaults to English if it cannot find a match. Preview the interface in [English](docs/screenshots/processes.png), [Русский](docs/screenshots/processes.ru.png), [Español](docs/screenshots/processes.es.png), [Italiano](docs/screenshots/processes.it.png) or [日本語](docs/screenshots/processes.ja.png).
+
+The Windows build is unsigned. Mac builds use ad hoc signatures and have not been notarized.
 
 ## Inside Tasker
 
-- **[Processes](docs/guide.md#processes)** — expand Chrome or Docker into individual PIDs, switch to a parent–child tree, and pin the programs you check most often.
+- **[Processes](docs/guide.md#processes)** — expand Chrome or Docker into individual PIDs, switch to a parent–child tree, and pin the programs you check most often. [Recognize editors, browsers and developer tools by their icons](docs/screenshots/tools.png).
 - **[Performance](docs/guide.md#performance)** — trace CPU, memory, disk, network and GPU activity over 1, 5 or 15 minutes. Click a process to follow its history.
 - **[Services](docs/guide.md#services-and-logs)** — read the latest events before starting, stopping or restarting a service.
 - **[Network](docs/guide.md#network-and-startup)** — match TCP and UDP sockets to processes and compare transfer rates across interfaces.
 - **[Startup](docs/guide.md#network-and-startup)** — see which programs run at login and toggle supported entries.
-- **[Journal](docs/guide.md#services-and-logs)** — filter events by service, severity or text and export the result as UTF-8.
+- **[Logs](docs/guide.md#services-and-logs)** — filter events by service, severity or text and export the result as UTF-8.
 
 <table>
   <tr>
