@@ -8,7 +8,7 @@
 
 В Windows выберите установщик или переносимый ZIP. В Linux запустите AppImage или установите пакет для своей системы. Шрифты, значки и стили встроены в программу. Для работы нужен локальный графический сеанс.
 
-[Скачать Tasker для своей системы](https://github.com/dvislobokov/tasker/releases/latest) · [Что нового в 0.1.0](releases/0.1.0.md) · [Сборка и проверки](../build.md)
+[Скачать Tasker для своей системы](https://github.com/dvislobokov/tasker/releases/latest) · [Что нового](releases/0.1.0.md) · [Сборка и проверки](../build.md)
 
 Для сборки из исходников используйте стабильный Rust не ниже 1.95 и сохранённый `Cargo.lock`. Команда `tasker --version` выводит номер версии без открытия окна.
 
@@ -27,7 +27,7 @@
 - **Как в системе** — режим по умолчанию. Tasker определяет тему ОС при запуске и следит за её изменениями. В Linux используется системный портал рабочего стола. Если тема неизвестна, откроется светлый интерфейс.
 - **Светлая** и **Тёмная** сохраняют выбранное оформление независимо от темы ОС.
 
-Выбор темы доступен в сборках из `main` после версии 0.1.0. На снимках с демонстрационными данными можно посмотреть [настройки](screenshots/settings.ru.png) и [список процессов в тёмной теме](screenshots/processes.dark.ru.png).
+На снимках с демонстрационными данными можно посмотреть [настройки](screenshots/settings.ru.png) и [список процессов в тёмной теме](screenshots/processes.dark.ru.png).
 
 ### Windows
 
@@ -39,7 +39,7 @@
 
 Оба установщика добавляют ярлык в меню «Пуск». Чтобы сменить тип установки, сначала удалите Tasker через «Параметры → Приложения».
 
-Цифровой подписи у пакетов Windows нет. В PowerShell проверьте файл командой `Get-FileHash .\Tasker-Windows-x86_64-Setup.exe`. Для версии 0.1.0 сверьте результат с [суммами SHA-256 для EXE и MSI](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) или [для ZIP, Linux и macOS](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt).
+Цифровой подписи у пакетов Windows нет. В PowerShell проверьте файл командой `Get-FileHash .\Tasker-Windows-x86_64-Setup.exe`. Сверьте результат с контрольной суммой файла из того же выпуска. [Установщики Windows](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) · [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt).
 
 Для сборки из исходников установите инструменты MSVC для C++ и Windows SDK. В PowerShell из корня проекта выполните
 
@@ -77,7 +77,7 @@ cargo run --locked --release
 
 ### macOS
 
-Выберите DMG для своего Mac. Для чипов Apple нужен ARM64, для Intel — AMD64. Перетащите Tasker в «Программы». У приложения локальная подпись ad hoc, нотарификацию Apple оно не проходило.
+Выберите DMG для своего Mac. Для чипов Apple нужен ARM64, для Intel — AMD64. Перетащите Tasker в «Программы». Начиная с версии 0.2.0, приложение и образ DMG подписаны сертификатом Developer ID и прошли нотарификацию Apple.
 
 Для сборки нужны Xcode с компилятором Metal и Apple SDK. Выполните `cargo run --locked --release` на Mac. Команда `sh scripts/package-unix.sh` создаёт `dist/Tasker.app`, ZIP и DMG.
 

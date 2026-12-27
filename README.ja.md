@@ -49,9 +49,9 @@ Windows で自分のアカウントだけにインストールする場合は **
 
 [リリースノート（英語）](docs/releases/0.1.0.md) · [インストール手順（英語）](docs/guide.md#install) · [GitHub Actions](https://github.com/dvislobokov/tasker/actions/workflows/build.yml)
 
-SHA-256 チェックサム · [Windows インストーラー](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) · [ZIP、Linux、macOS](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt)
+SHA-256 チェックサム · [Windows インストーラー](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) · [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt)
 
-Windows 版にはデジタル署名がありません。macOS 版はアドホック署名を使用しており、Apple の公証を受けていません。
+Windows 版にはデジタル署名がありません。バージョン 0.2.0 以降、macOS 版のアプリと DMG は Developer ID で署名され、Apple の公証を受けています。
 
 ## Tasker の主な機能
 
@@ -77,7 +77,7 @@ Windows 版にはデジタル署名がありません。macOS 版はアドホッ
 
 ## テーマと表示言語
 
-`main` からビルドした Tasker は、起動時にシステムのテーマを確認し、起動後の変更にも追従します。**設定 → テーマ** で **システムに合わせる**、**ライト**、**ダーク** から選べます。選択した設定は次回の起動時にも適用されます。 [テーマ設定のプレビュー](docs/screenshots/settings.ja.png)。
+Tasker 0.2.0 は、起動時にシステムのテーマを確認し、起動後の変更にも追従します。**設定 → テーマ** で **システムに合わせる**、**ライト**、**ダーク** から選べます。選択した設定は次回の起動時にも適用されます。 [テーマ設定のプレビュー](docs/screenshots/settings.ja.png)。
 
 Tasker は起動時にシステムの言語を確認します。英語、ロシア語、スペイン語、イタリア語、日本語に対応しています。言語を検出できない場合や未対応の言語の場合は、英語で表示します。今回だけ日本語で起動するには `--language ja` を指定してください。
 

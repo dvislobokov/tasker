@@ -68,7 +68,7 @@ sh scripts/package-unix.sh
 
 If the compiler is missing in Xcode 26, install it with `xcodebuild -downloadComponent metalToolchain`. The script builds `dist/Tasker.app`, adds an icon and version metadata, applies an ad hoc signature and packages a ZIP and [disk image](https://keith.github.io/xcode-man-pages/hdiutil.1.html). The regular Build workflow produces a DMG for each architecture. The original v0.1.0 downloads use ad hoc signatures.
 
-### Developer ID verification builds
+### Developer ID signing and notarization
 
 1. Wait for **Build** to pass on the desired `main` commit. Run [Sign macOS](https://github.com/dvislobokov/tasker/actions/workflows/macos-signing.yml) manually from `main`. It selects the successful push build for that exact commit.
 2. Check the commit and source run before approving the `macos-signing` environment. Only `main` is eligible. The signing jobs compare the original images with the build checksums and verify the bundle ID, version and CPU architecture.
@@ -118,6 +118,11 @@ After adding Japanese characters, regenerate the three embedded font weights fro
 
 To package an existing release without rebuilding Rust, run [Windows installers](https://github.com/dvislobokov/tasker/actions/workflows/windows-installers.yml) manually. Enter the version without `v` and the Windows ZIP digest from that release's checksum file. This read-only workflow verifies the archive before unpacking it and returns the two installers and `SHA256SUMS-Windows.txt` as Actions artifacts. It never publishes or replaces release files.
 
-For a release, update the version in `Cargo.toml` and the lockfile, add `docs/releases/<version>.md` and verify the build on `main`. Push a tag matching `v<version>` on that commit. Only the tag job can create a release. A version mismatch or a failed build stops publication.
+### Publish a version
 
-After publication, update the download links in all five READMEs and both guides together. New tagged builds list all eight files in one `SHA256SUMS.txt`. The separate Windows checksum file is for installers added to an earlier release, such as v0.1.0.
+1. Set the version in `Cargo.toml`, the Tasker entry in `Cargo.lock` and `packaging/Tasker.plist`. Add `docs/releases/<version>.md` and wait for **Build** to pass on `main`.
+2. Run **Sign macOS** on that commit and review the protected environment as described above. Wait for signing and verification on both architectures.
+3. Push `v<version>` on that exact commit while the signed artifacts are available. The tag job checks the version, retrieves the verified DMGs from **Sign macOS** on `main` for the same commit, checks the digests and repeats the Gatekeeper checks. Only the tag job can publish. It stops if the signed artifacts are missing or invalid.
+4. After publication, run `python3 scripts/pin-downloads.py` and `python3 scripts/check-readmes.py`. Check the published downloads, then commit the updated links across all five READMEs and both guides. The tag build runs the same link update for packaged documentation so the public pages can keep pointing to working downloads until the new release is live.
+
+All eight release packages share one `SHA256SUMS.txt`. The separate Windows checksum file covers the installers added to v0.1.0 after publication.

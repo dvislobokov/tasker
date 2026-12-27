@@ -49,9 +49,9 @@ Su Windows scegli l’**installer EXE** per il tuo account oppure il pacchetto *
 
 [Note di rilascio (EN)](docs/releases/0.1.0.md) · [Installazione (EN)](docs/guide.md#install) · [GitHub Actions](https://github.com/dvislobokov/tasker/actions/workflows/build.yml)
 
-Somme di controllo SHA-256 · [installer per Windows](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) · [ZIP, Linux e macOS](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt)
+Somme di controllo SHA-256 · [installer per Windows](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) · [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt)
 
-I pacchetti per Windows sono privi di firma digitale. Le app per macOS hanno una firma ad hoc e non sono state autenticate da Apple.
+I pacchetti per Windows sono privi di firma digitale. A partire dalla versione 0.2.0, l’app per macOS e le immagini DMG sono firmate con Developer ID e autenticate da Apple.
 
 ## Cosa puoi fare con Tasker
 
@@ -77,7 +77,7 @@ Le immagini mostrano l’app desktop con dati di esempio. Le metriche disponibil
 
 ## Aspetto e lingua
 
-Le versioni compilate da `main` usano il tema del sistema all’avvio e ne seguono le modifiche. In **Impostazioni → Tema** scegli **Di sistema**, **Chiaro** o **Scuro**. Tasker ricorda la tua scelta. [Vedi le impostazioni del tema](docs/screenshots/settings.it.png).
+Tasker 0.2.0 usa il tema del sistema all’avvio e ne segue le modifiche. In **Impostazioni → Tema** scegli **Di sistema**, **Chiaro** o **Scuro**. Tasker ricorda la tua scelta. [Vedi le impostazioni del tema](docs/screenshots/settings.it.png).
 
 All’avvio Tasker usa la lingua del sistema. Sono disponibili inglese, russo, spagnolo, italiano e giapponese. Se Tasker non rileva la lingua o non la supporta, usa l’inglese. Per avviare una singola sessione in italiano, aggiungi `--language it`.
 

@@ -49,9 +49,9 @@ En Windows, elige el **instalador EXE** para tu cuenta o el **MSI** para todos l
 
 [Notas de la versión (EN)](docs/releases/0.1.0.md) · [Instalación (EN)](docs/guide.md#install) · [GitHub Actions](https://github.com/dvislobokov/tasker/actions/workflows/build.yml)
 
-Sumas de verificación SHA-256 · [instaladores de Windows](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) · [ZIP, Linux y macOS](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt)
+Sumas de verificación SHA-256 · [instaladores de Windows](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) · [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt)
 
-Los paquetes de Windows no tienen firma digital. Las aplicaciones de macOS tienen una firma ad hoc y no han pasado por el proceso de notarización de Apple.
+Los paquetes de Windows no tienen firma digital. A partir de la versión 0.2.0, la aplicación para macOS y las imágenes DMG cuentan con firma de Developer ID y notarización de Apple.
 
 ## Qué puedes hacer con Tasker
 
@@ -77,7 +77,7 @@ Las capturas muestran la aplicación de escritorio con datos de ejemplo. Las mé
 
 ## Apariencia e idioma
 
-Las compilaciones de `main` usan el tema del sistema al iniciarse y se adaptan a sus cambios. En **Ajustes → Tema**, elige **Del sistema**, **Claro** u **Oscuro**. Tasker recuerda tu elección. [Ver los ajustes de tema](docs/screenshots/settings.es.png).
+Tasker 0.2.0 usa el tema del sistema al iniciarse y se adapta a sus cambios. En **Ajustes → Tema**, elige **Del sistema**, **Claro** u **Oscuro**. Tasker recuerda tu elección. [Ver los ajustes de tema](docs/screenshots/settings.es.png).
 
 Tasker usa el idioma del sistema al iniciarse. Admite inglés, ruso, español, italiano y japonés. Si no puede detectar el idioma o no lo admite, usa el inglés. Para abrir Tasker en español solo durante una sesión, añade `--language es`.
 

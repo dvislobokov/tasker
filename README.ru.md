@@ -49,9 +49,9 @@
 
 [Что нового](docs/releases/0.1.0.md) · [Установка](docs/guide.ru.md#быстрый-запуск) · [GitHub Actions](https://github.com/dvislobokov/tasker/actions/workflows/build.yml)
 
-Контрольные суммы SHA-256 · [установщики Windows](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) · [ZIP, Linux и macOS](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt)
+Контрольные суммы SHA-256 · [установщики Windows](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) · [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt)
 
-У пакетов Windows нет цифровой подписи. Для macOS используется локальная подпись ad hoc. Приложение не проходило нотариальную проверку Apple.
+У пакетов Windows нет цифровой подписи. Начиная с версии 0.2.0, приложение для macOS и образы DMG подписаны сертификатом Developer ID и прошли нотарификацию Apple.
 
 ## Возможности Tasker
 
@@ -77,7 +77,7 @@
 
 ## Оформление и язык
 
-В сборках из `main` Tasker определяет тему системы при запуске и следит за её изменениями. В разделе [**Настройки → Тема оформления**](docs/guide.ru.md#тема-оформления) выберите **Как в системе**, **Светлая** или **Тёмная**. Tasker запомнит ваш выбор. [Посмотреть выбор темы](docs/screenshots/settings.ru.png).
+Tasker 0.2.0 определяет тему системы при запуске и следит за её изменениями. В разделе [**Настройки → Тема оформления**](docs/guide.ru.md#тема-оформления) выберите **Как в системе**, **Светлая** или **Тёмная**. Tasker запомнит ваш выбор. [Посмотреть выбор темы](docs/screenshots/settings.ru.png).
 
 Tasker выбирает язык системы при запуске. Поддерживаются английский, русский, испанский, итальянский и японский. Если язык неизвестен или не поддерживается, Tasker откроется на английском. Для одного запуска на русском укажите `--language ru`.
 

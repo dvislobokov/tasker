@@ -22,6 +22,9 @@ jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      actions: read
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -52,6 +55,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Point packaged documentation at this release
+        if: github.ref_type == 'tag' && runner.os != 'macOS'
+        run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} scripts/pin-downloads.py
 
       - name: Check localized README links and screenshots
         if: runner.os == 'Linux'
@@ -125,8 +132,8 @@ jobs:
         if: runner.os == 'Linux'
         run: bash scripts/package-linux.sh
 
-      - name: Build and verify the macOS disk image
-        if: runner.os == 'macOS'
+      - name: Build and verify the development macOS disk image
+        if: runner.os == 'macOS' && (github.ref_type != 'tag' || github.repository != 'dvislobokov/tasker')
         env:
           IMAGE: ${{ matrix.path }}
         run: |
@@ -141,6 +148,40 @@ jobs:
           test "$(lipo -archs "$app/Contents/MacOS/Tasker")" = "$(uname -m)"
           test "$("$app/Contents/MacOS/Tasker" --version)" = "Tasker $TASKER_VERSION"
           test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" = "$TASKER_VERSION"
+
+      # Signing stays on protected main. The release tag can only read its verified output.
+      - name: Fetch notarized macOS packages for this exact release commit
+        if: runner.os == 'macOS' && github.ref_type == 'tag' && github.repository == 'dvislobokov/tasker'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow macos-signing.yml \
+            --event workflow_dispatch --branch main --commit "$GITHUB_SHA" --status success \
+            --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          if ! [[ "$run_id" =~ ^[0-9]+$ ]]; then
+            echo "::error::Complete Sign macOS on main for $GITHUB_SHA before releasing this tag."
+            exit 1
+          fi
+          echo "Using [Sign macOS $run_id]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run_id) for $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name "tasker-signed-macos-$(uname -m)" --dir signed
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name tasker-signed-checksums --dir signed
+
+      - name: Verify the release DMG and its notarization on native macOS
+        if: runner.os == 'macOS' && github.ref_type == 'tag' && github.repository == 'dvislobokov/tasker'
+        env:
+          IMAGE: ${{ matrix.path }}
+        shell: bash
+        run: |
+          export ARCH="$(uname -m)"
+          for file in "Tasker-macOS-$ARCH.dmg" "Tasker-macOS-$ARCH.zip"; do
+            expected="$(awk -v file="$file" '$2 == file { print $1 }' signed/SHA256SUMS-macOS.txt)"
+            [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+            printf '%s  %s\n' "$expected" "signed/$file" | shasum -a 256 -c -
+          done
+          bash scripts/verify-macos.sh
+          mkdir -p dist
+          cp "signed/Tasker-macOS-$ARCH.dmg" "$IMAGE"
 
       - name: Upload ${{ matrix.artifact }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

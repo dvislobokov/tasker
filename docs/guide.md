@@ -7,7 +7,7 @@
 | System | Installation |
 | --- | --- |
 | Windows x64 | Run the Setup EXE for your account or the MSI for all users. For portable use, extract the ZIP and open `Tasker.exe`. The Windows packages are unsigned. |
-| macOS | Choose the DMG for Apple Silicon or Intel, open it and drag Tasker into Applications. The app is signed ad hoc and has not been notarized. |
+| macOS | Choose the DMG for Apple Silicon or Intel, open it and drag Tasker into Applications. Starting with v0.2.0, Apple has notarized both the Developer ID–signed app and the disk image. |
 | Linux x86-64 | Choose one of the formats below. You need a graphical desktop, X11 or Wayland, a Vulkan driver and XCB. The AppImage bundles the XKB keyboard libraries. |
 
 On Windows, choose one installation method. Setup installs in `%LOCALAPPDATA%\Programs\Tasker` by default and offers a desktop shortcut. The MSI installs in `%ProgramFiles%\Tasker` and requires administrator rights. Both add a Start menu shortcut. To switch between them, uninstall Tasker in **Settings → Apps** first.
@@ -29,7 +29,7 @@ sudo apt install ./tasker_0.1.0_amd64.deb
 sudo dnf install ./tasker-0.1.0-1.x86_64.rpm
 ```
 
-Compare the digest of the downloaded file with the checksum list from the same release. For v0.1.0, use [SHA256SUMS-Windows.txt](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) for Setup and MSI, and [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt) for the ZIP, Linux and macOS packages. Use `Get-FileHash` in PowerShell, `shasum -a 256` on macOS, or `sha256sum` on Linux.
+Calculate the file's SHA-256 digest with `Get-FileHash` in PowerShell, `shasum -a 256` on macOS, or `sha256sum` on Linux. Compare it with the matching entry for your download. [Windows installers](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) · [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt).
 
 ## Language
 
@@ -44,7 +44,7 @@ Open **Settings → Theme** with **Ctrl+,** on Windows or Linux, or **⌘+,** on
 - **System** follows the OS at launch and when the system appearance changes. This is the default for new and existing profiles. Linux uses the desktop portal. If no preference is available, Tasker uses light colors.
 - **Light** and **Dark** stay fixed until you choose another mode.
 
-Theme selection is available in builds from `main` after v0.1.0. Preview [Settings](screenshots/settings.png) or [Processes in dark mode](screenshots/processes.dark.png) with sample data.
+Preview [Settings](screenshots/settings.png) or [Processes in dark mode](screenshots/processes.dark.png) with sample data.
 
 ## Processes
 

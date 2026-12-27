@@ -49,9 +49,9 @@ Choose **Setup EXE** for your Windows account or **MSI** for all users (administ
 
 [Release notes](docs/releases/0.1.0.md) · [Installation](docs/guide.md#install) · [GitHub Actions](https://github.com/dvislobokov/tasker/actions/workflows/build.yml)
 
-SHA-256 · [Windows installers](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) · [ZIP, Linux and macOS](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt)
+SHA-256 · [Windows installers](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) · [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt)
 
-The Windows packages are unsigned. The macOS apps have ad hoc signatures and have not been notarized.
+The Windows packages are unsigned. Starting with v0.2.0, the macOS downloads are signed with Developer ID and notarized by Apple.
 
 ## Inside Tasker
 
@@ -77,7 +77,7 @@ Screenshots show the desktop app with sample data. Hardware metrics depend on th
 
 ## Appearance and language
 
-Builds from `main` follow the system appearance at launch and as it changes. Open [**Settings → Theme**](docs/guide.md#theme) to choose **System**, **Light** or **Dark**. Tasker remembers your choice. [Preview theme settings](docs/screenshots/settings.png).
+Tasker 0.2.0 follows the system appearance at launch and as it changes. Open [**Settings → Theme**](docs/guide.md#theme) to choose **System**, **Light** or **Dark**. Tasker remembers your choice. [Preview theme settings](docs/screenshots/settings.png).
 
 Tasker follows your system language and supports English, Russian, Spanish, Italian and Japanese. It falls back to English if the language is unavailable or unsupported. Use `--language ja` to launch once in Japanese.
 
