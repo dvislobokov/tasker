@@ -6,9 +6,11 @@
 
 | System | Installation |
 | --- | --- |
-| Windows x64 | Extract the ZIP and open `Tasker.exe`. No installer is needed. The executable is unsigned. |
+| Windows x64 | Run the Setup EXE for your account or the MSI for all users. For portable use, extract the ZIP and open `Tasker.exe`. The Windows packages are unsigned. |
 | macOS | Choose the DMG for Apple Silicon or Intel, open it and drag Tasker into Applications. The app is signed ad hoc and has not been notarized. |
 | Linux x86-64 | Choose one of the formats below. You need a graphical desktop, X11 or Wayland, a Vulkan driver and XCB. The AppImage bundles the XKB keyboard libraries. |
+
+On Windows, choose one installation method. Setup installs in `%LOCALAPPDATA%\Programs\Tasker` by default and offers a desktop shortcut. The MSI installs in `%ProgramFiles%\Tasker` and requires administrator rights. Both add a Start menu shortcut. To switch between them, uninstall Tasker in **Settings → Apps** first.
 
 For a portable Linux copy, make the AppImage executable.
 
@@ -27,7 +29,7 @@ sudo apt install ./tasker_0.1.0_amd64.deb
 sudo dnf install ./tasker-0.1.0-1.x86_64.rpm
 ```
 
-Compare the digest of the downloaded file with [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/latest/download/SHA256SUMS.txt). Use `Get-FileHash` in PowerShell, `shasum -a 256` on macOS, or `sha256sum` on Linux.
+Compare the digest of the downloaded file with the checksum list from the same release. For v0.1.0, use [SHA256SUMS-Windows.txt](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) for Setup and MSI, and [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt) for the ZIP, Linux and macOS packages. Use `Get-FileHash` in PowerShell, `shasum -a 256` on macOS, or `sha256sum` on Linux.
 
 ## Language
 

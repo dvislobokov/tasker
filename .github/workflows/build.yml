@@ -53,6 +53,10 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check localized README links and screenshots
+        if: runner.os == 'Linux'
+        run: python3 scripts/check-readmes.py
+
       - name: Install Linux build and packaging tools
         if: runner.os == 'Linux'
         run: |
@@ -104,6 +108,12 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $dir = Join-Path $env:RUNNER_TEMP 'tasker-zip'
           Expand-Archive -LiteralPath 'dist\Tasker-Windows-x86_64.zip' -DestinationPath $dir
+          foreach ($page in Get-ChildItem -File 'README*.md') {
+            $copy = Join-Path $dir "Tasker-Windows-x86_64\$($page.Name)"
+            if ((Get-FileHash $copy).Hash -ne (Get-FileHash $page.FullName).Hash) {
+              throw "Unexpected README in the Windows ZIP: $copy"
+            }
+          }
           $exe = Join-Path $dir 'Tasker-Windows-x86_64\Tasker.exe'
           if ((Get-FileHash $exe).Hash -ne (Get-FileHash 'target\release\tasker.exe').Hash) {
             throw 'Unexpected executable in the Windows ZIP'

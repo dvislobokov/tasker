@@ -77,6 +77,8 @@ cargo test --locked --release --all-targets
 cargo run --locked --example inspect
 ```
 
+Keep the primary `README.md` in English and the translated pages in `README.<language>.md`. Run `python3 scripts/check-readmes.py` to check navigation, screenshots, local links and download parity across languages.
+
 The process tests only control child processes they spawn. One ignored test is the child fixture. The socket test opens local connections. Linux startup tests use an isolated XDG directory. The read-only `inspect` example reports sensor availability.
 
 Run the optional window test in an interactive Windows session with `cargo +stable-x86_64-pc-windows-msvc test --locked --release --test windows_chrome -- --ignored`. It opens its own window, checks the caption and buttons, then closes it.
@@ -108,3 +110,5 @@ After adding Japanese characters, regenerate the three embedded font weights fro
 To package an existing release without rebuilding Rust, run [Windows installers](https://github.com/dvislobokov/tasker/actions/workflows/windows-installers.yml) manually. Enter the version without `v` and the Windows ZIP digest from that release's checksum file. This read-only workflow verifies the archive before unpacking it and returns the two installers and `SHA256SUMS-Windows.txt` as Actions artifacts. It never publishes or replaces release files.
 
 For a release, update the version in `Cargo.toml` and the lockfile, add `docs/releases/<version>.md` and verify the build on `main`. Push a tag matching `v<version>` on that commit. Only the tag job can create a release. A version mismatch or a failed build stops publication.
+
+After publication, update the download links in all five READMEs and both guides together. New tagged builds list all eight files in one `SHA256SUMS.txt`. The separate Windows checksum file is for installers added to an earlier release, such as v0.1.0.

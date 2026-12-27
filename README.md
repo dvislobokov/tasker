@@ -1,20 +1,27 @@
 <h1 align="center"><img src="assets/apps/tasker.png" width="44" height="44" alt="" align="absmiddle"> Tasker</h1>
 
 <p align="center">
+  <strong>English</strong> &nbsp;·&nbsp;
+  <a href="README.ru.md">Русский</a> &nbsp;·&nbsp;
+  <a href="README.es.md">Español</a> &nbsp;·&nbsp;
+  <a href="README.it.md">Italiano</a> &nbsp;·&nbsp;
+  <a href="README.ja.md">日本語</a>
+</p>
+
+<p align="center">
   A native task manager for Windows, Linux and macOS, built with Rust and <a href="https://www.gpui.rs/">GPUI</a>.<br>
-  Find the process writing to disk, see which GPU it uses, or open a service’s logs in the same window.
+  Find the process writing to disk, check its GPU usage or open a service’s logs in the same window.
 </p>
 
 <p align="center">
   <strong><a href="#download">Download</a></strong> &nbsp;·&nbsp;
-  <a href="docs/guide.md#try-the-demo">Demo</a> &nbsp;·&nbsp;
+  <a href="docs/guide.md#try-the-demo">Demo (RU)</a> &nbsp;·&nbsp;
   <a href="docs/guide.md">Guide</a> &nbsp;·&nbsp;
-  <a href="build.md">Build</a> &nbsp;·&nbsp;
-  <a href="docs/guide.ru.md">По-русски</a>
+  <a href="build.md">Build</a>
 </p>
 
 <p align="center">
-  <a href="docs/screenshots/processes.png"><img src="docs/screenshots/processes.png" width="890" alt="Tasker on Windows with Chrome and Docker grouped by application, pinned processes and CPU, memory, disk, network and GPU columns"></a>
+  <a href="docs/screenshots/processes.png"><img src="docs/screenshots/processes.png" width="890" alt="Tasker on Windows with Chrome and Docker grouped by application, pinned processes and resource usage by PID"></a>
 </p>
 
 ## Download
@@ -22,6 +29,8 @@
 <table>
   <tr>
     <td width="430"><img src="assets/apps/windows.png" width="24" height="24" alt="" align="absmiddle">&nbsp;&nbsp;<strong>Windows</strong> · AMD64<br><br>
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.1.0/Tasker-Windows-x86_64-Setup.exe">Setup EXE</a> &nbsp;·&nbsp;
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.1.0/Tasker-Windows-x86_64.msi">MSI</a> &nbsp;·&nbsp;
       <a href="https://github.com/dvislobokov/tasker/releases/download/v0.1.0/Tasker-Windows-x86_64.zip">Portable ZIP</a></td>
     <td width="430"><img src="assets/apps/linux.png" width="24" height="24" alt="" align="absmiddle">&nbsp;&nbsp;<strong>Linux</strong> · AMD64<br><br>
       <a href="https://github.com/dvislobokov/tasker/releases/download/v0.1.0/Tasker-Linux-x86_64.AppImage">AppImage</a> &nbsp;·&nbsp;
@@ -36,20 +45,22 @@
   </tr>
 </table>
 
-[Release notes](docs/releases/0.1.0.md) · [SHA-256 checksums](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt) · [Installation](docs/guide.md#install) · [GitHub Actions](https://github.com/dvislobokov/tasker/actions/workflows/build.yml)
+Choose **Setup EXE** for your Windows account or **MSI** for all users (administrator rights required). To run Tasker without installing it, extract the **ZIP** and open `Tasker.exe`.
 
-Tasker follows your [system language](docs/guide.md#language) and defaults to English if it cannot find a match. Preview the interface in [English](docs/screenshots/processes.png), [Русский](docs/screenshots/processes.ru.png), [Español](docs/screenshots/processes.es.png), [Italiano](docs/screenshots/processes.it.png) or [日本語](docs/screenshots/processes.ja.png).
+[Release notes](docs/releases/0.1.0.md) · [Installation](docs/guide.md#install) · [GitHub Actions](https://github.com/dvislobokov/tasker/actions/workflows/build.yml)
 
-The Windows build is unsigned. Mac builds use ad hoc signatures and have not been notarized.
+SHA-256 · [Windows installers](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) · [ZIP, Linux and macOS](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt)
+
+The Windows packages are unsigned. The macOS apps have ad hoc signatures and have not been notarized.
 
 ## Inside Tasker
 
-- **[Processes](docs/guide.md#processes)** — expand Chrome or Docker into individual PIDs, switch to a parent–child tree, and pin the programs you check most often. [Recognize editors, browsers and developer tools by their icons](docs/screenshots/tools.png).
-- **[Performance](docs/guide.md#performance)** — trace CPU, memory, disk, network and GPU activity over 1, 5 or 15 minutes. Click a process to follow its history.
-- **[Services](docs/guide.md#services-and-logs)** — read the latest events before starting, stopping or restarting a service.
-- **[Network](docs/guide.md#network-and-startup)** — match TCP and UDP sockets to processes and compare transfer rates across interfaces.
-- **[Startup](docs/guide.md#network-and-startup)** — see which programs run at login and toggle supported entries.
-- **[Logs](docs/guide.md#services-and-logs)** — filter events by service, severity or text and export the result as UTF-8.
+- **[Processes](docs/guide.md#processes)** — Expand Chrome or Docker to see individual PIDs, switch to a parent–child tree and pin the programs you check most often. [Preview icons for editors, browsers and developer tools](docs/screenshots/tools.png).
+- **[Performance](docs/guide.md#performance)** — Trace CPU, memory, disk, network and GPU activity over 1, 5 or 15 minutes. Select a process to follow its history.
+- **[Services](docs/guide.md#services-and-logs)** — Read the latest events before starting, stopping or restarting a service.
+- **[Network](docs/guide.md#network-and-startup)** — Match TCP and UDP sockets to processes and compare transfer rates across interfaces.
+- **[Startup](docs/guide.md#network-and-startup)** — See what runs at login and enable or disable supported entries.
+- **[Logs](docs/guide.md#services-and-logs)** — Filter events by service, severity or text and export the results as UTF-8.
 
 <table>
   <tr>
@@ -62,6 +73,10 @@ The Windows build is unsigned. Mac builds use ad hoc signatures and have not bee
   </tr>
 </table>
 
-Screenshots show the native desktop app with sample data. Hardware metrics depend on the operating system, driver and permissions.
+Screenshots show the desktop app with sample data. Hardware metrics depend on the operating system, driver and permissions.
+
+## Interface language
+
+Tasker follows your system language and supports English, Russian, Spanish, Italian and Japanese. It falls back to English if the language is unavailable or unsupported. Use `--language ja` to launch once in Japanese.
 
 [Keyboard shortcuts](docs/guide.md#keyboard-shortcuts) · [Build from source](build.md) · [Report an issue](https://github.com/dvislobokov/tasker/issues)
