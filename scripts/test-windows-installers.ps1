@@ -11,6 +11,7 @@ if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows'
 }
 
 function Invoke-InstallerTest([string]$File, [string[]]$Arguments) {
+    Write-Host "Running $File $Arguments"
     $process = Start-Process -FilePath $File -ArgumentList $Arguments -Wait -WindowStyle Hidden -PassThru
     if ($process.ExitCode -ne 0) { throw "$File exited with $($process.ExitCode)" }
 }
@@ -38,7 +39,8 @@ function Assert-Clean([string]$Folder, [string]$Shortcut) {
     }
 }
 
-$base = "$PSScriptRoot\..\dist\Tasker-Windows-x86_64"
+$dist = (Resolve-Path -LiteralPath "$PSScriptRoot\..\dist").Path
+$base = Join-Path $dist 'Tasker-Windows-x86_64'
 $userFolder = Join-Path $env:LOCALAPPDATA 'Programs\Tasker'
 $userLink = Join-Path ([Environment]::GetFolderPath('Programs')) 'Tasker.lnk'
 $machineFolder = Join-Path $env:ProgramFiles 'Tasker'
@@ -56,7 +58,9 @@ try {
 Assert-Clean $userFolder $userLink
 Write-Host 'Per-user Setup uninstalled cleanly'
 
-$msi = @(('"' + $base + '.msi"'), '/qn', '/norestart', '/L*v')
+$package = Get-Item -LiteralPath "$base.msi"
+Write-Host "Checking $($package.FullName) ($($package.Length) bytes)"
+$msi = @(('"{0}"' -f $package.FullName), '/qn', '/norestart', '/L*v')
 $log = Join-Path $env:RUNNER_TEMP 'tasker-msi'
 $msiexec = Join-Path $env:SystemRoot 'System32\msiexec.exe'
 try {
@@ -67,7 +71,10 @@ try {
         Invoke-InstallerTest $msiexec (@('/x') + $msi + ('"' + $log + '-remove.log"'))
     }
 } catch {
-    Get-ChildItem -Path "$log-*.log" | Select-String -Pattern 'Return value 3' -Context 12,1
+    foreach ($file in Get-ChildItem -Path "$log-*.log") {
+        Select-String -LiteralPath $file.FullName -Pattern 'Return value 3' -Context 12,1
+        Get-Content -LiteralPath $file.FullName -Tail 30
+    }
     throw
 }
 Assert-Clean $machineFolder $machineLink
