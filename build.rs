@@ -1,5 +1,7 @@
 fn main() {
-    println!("cargo:rerun-if-changed=assets/tasker.ico");
+    // include_dir! embeds the entire tree. Rebuild when icons are added or replaced.
+    println!("cargo:rerun-if-changed=assets");
+    println!("cargo:rerun-if-changed=Cargo.toml");
     #[cfg(windows)]
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         winresource::WindowsResource::new()

@@ -8,11 +8,13 @@
 
 В готовой Windows-сборке откройте `Tasker.exe`. В Linux распакуйте архив и запустите `./tasker` из его каталога. Шрифт Inter, значки и стили встроены в программу. Для работы нужен локальный графический сеанс.
 
-Для сборки из исходников используйте стабильный Rust не ниже 1.95 и сохранённый `Cargo.lock`.
+[Скачать Tasker для своей системы](https://github.com/dvislobokov/tasker/releases/latest) · [Что нового в 0.1.0](releases/0.1.0.md) · [Сборка и проверки](../build.md)
+
+Для сборки из исходников используйте стабильный Rust не ниже 1.95 и сохранённый `Cargo.lock`. Команда `tasker --version` выводит номер версии без открытия окна.
 
 ### Windows
 
-Установите инструменты MSVC для C++ и Windows SDK. В PowerShell из корня проекта выполните
+Распакуйте ZIP и откройте `Tasker.exe`. Цифровой подписи у этой сборки нет. Для сборки из исходников установите инструменты MSVC для C++ и Windows SDK. В PowerShell из корня проекта выполните
 
 ```powershell
 rustup toolchain install stable-x86_64-pc-windows-msvc
@@ -23,7 +25,19 @@ cargo +stable-x86_64-pc-windows-msvc run --locked --release
 
 ### Linux
 
-Нужны X11 или Wayland, рабочий драйвер Vulkan и системные библиотеки GPUI. В Debian для сборки можно установить
+Нужны X11 или Wayland, рабочий драйвер Vulkan и системные библиотеки GPUI. В каталоге загрузок выберите одну из команд установки.
+
+```sh
+# Debian и Ubuntu
+sudo apt install ./tasker_0.1.0_amd64.deb
+# Fedora
+sudo dnf install ./tasker-0.1.0-1.x86_64.rpm
+# AppImage без установки
+chmod +x Tasker-Linux-x86_64.AppImage
+./Tasker-Linux-x86_64.AppImage
+```
+
+Для AppImage без FUSE используйте ключ `--appimage-extract-and-run`. В Debian для сборки из исходников можно установить следующие пакеты.
 
 ```sh
 sudo apt install build-essential clang cmake pkg-config libssl-dev libfontconfig1-dev \
@@ -32,11 +46,13 @@ sudo apt install build-essential clang cmake pkg-config libssl-dev libfontconfig
 cargo run --locked --release
 ```
 
-Команда `sh scripts/package-unix.sh` создаёт архив для текущей архитектуры. Готовая сборка для Linux x86_64 проверена в Ubuntu 24.04 и Debian 13, ей нужна glibc 2.39 или новее. Для более старых систем соберите программу локально. Для служб и журнала требуются systemd, `systemctl` и `journalctl`.
+Команда `sh scripts/package-unix.sh` создаёт архив для текущей архитектуры. Для выпуска AppImage, DEB и RPM используйте `bash scripts/package-linux.sh` и [дополнительные инструменты](../build.md#linux-x86-64). Для служб и журнала требуются systemd, `systemctl` и `journalctl`.
 
 ### macOS
 
-Нужны Xcode с инструментами сборки Metal и Apple SDK. Выполните `cargo run --locked --release` на Mac. Команда `sh scripts/package-unix.sh` собирает локальный пакет `dist/Tasker.app` с подписью ad hoc. Для публичного распространения потребуется своя подпись и нотарификация.
+Выберите DMG для своего Mac. Для чипов Apple нужен ARM64, для Intel — AMD64. Перетащите Tasker в «Программы». У приложения локальная подпись ad hoc, нотарификацию Apple оно не проходило.
+
+Для сборки нужны Xcode с компилятором Metal и Apple SDK. Выполните `cargo run --locked --release` на Mac. Команда `sh scripts/package-unix.sh` создаёт `dist/Tasker.app`, ZIP и DMG.
 
 ## Работа с приложением
 

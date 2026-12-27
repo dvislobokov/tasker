@@ -1,4 +1,11 @@
 Iconify Logos collection, authored by Gil Barbara.
 Source: https://github.com/iconify/iconify-json/tree/master/json/logos
 License: CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
-Brand names and logos remain trademarks of their respective owners; inclusion does not imply endorsement.
+Brand names and logos belong to their respective owners. Their presence does not imply endorsement.
+
+Original Tasker PNG assets in this collection
+apple, chrome, code, discord, docker, edge, figma, firefox, git, github, go,
+idea, linux, nginx, node, postgres, python, redis, rust, slack, spotify,
+telegram, ubuntu, windows and zoom.
+
+See Application-icons.txt for the additional icons.

@@ -12,10 +12,14 @@ case "$(uname -s)" in
     Linux)
         name="Tasker-Linux-$arch"
         package="dist/$name"
-        mkdir -p "$package/licenses"
+        mkdir -p "$package/licenses" "$package/assets/apps"
         cp "$target/release/tasker" "$package/tasker"
         chmod +x "$package/tasker"
-        cp README.md packaging/tasker.desktop assets/apps/tasker.png "$package/"
+        cp README.md build.md packaging/tasker.desktop assets/apps/tasker.png "$package/"
+        cp -R docs "$package/"
+        for icon in tasker windows linux apple; do
+            cp "assets/apps/$icon.png" "$package/assets/apps/"
+        done
         cp assets/licenses/* "$package/licenses/"
         cp vendor/gpui/LICENSE-APACHE "$package/licenses/gpui-APACHE.txt"
         cp vendor/gpui/TASKER.md "$package/licenses/gpui-changes.md"

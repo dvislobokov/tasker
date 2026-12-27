@@ -195,6 +195,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/releases
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: tasker-*
@@ -206,6 +210,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS.txt
+          version="${GITHUB_REF_NAME#v}"
+          notes="../docs/releases/$version.md"
+          if [[ -s "$notes" ]]; then
+            args=(--notes-file "$notes")
+          else
+            args=(--generate-notes)
+          fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --title "Tasker ${GITHUB_REF_NAME#v}" --generate-notes \
+            --verify-tag --title "Tasker $version" "${args[@]}" \
             ./*.zip ./*.dmg ./*.AppImage ./*.rpm ./*.deb SHA256SUMS.txt

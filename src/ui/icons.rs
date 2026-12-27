@@ -17,7 +17,8 @@ impl Tasker {
         self.program_icons.retain(|path, _| active.contains(path));
         let mut pending = Vec::new();
         for p in &self.sample.processes {
-            if tasker::monitor::app_identity(&p.binary).is_some() {
+            // Docker's separate helper binaries should use the same family logo.
+            if tasker::monitor::docker_component(&p.binary) {
                 continue;
             }
             if let Some(path) = &p.exe
@@ -66,7 +67,18 @@ impl Tasker {
                 .flex_shrink_0()
                 .child(img(image.clone()).size(px(side)));
         }
-        app_icon(&p.binary, side)
+        // Linux may truncate a process name even when the complete executable
+        // path is available. Prefer its precise basename to a generic glyph.
+        if let Some(key) = tasker::monitor::app_logo(&p.binary).or_else(|| {
+            p.exe
+                .as_deref()?
+                .file_name()?
+                .to_str()
+                .and_then(tasker::monitor::app_logo)
+        }) {
+            return logo(key, side);
+        }
+        generic_icon(&p.binary, side)
     }
 
     pub(super) fn process_label(&self, p: &Process) -> Div {

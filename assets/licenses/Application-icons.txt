@@ -1,0 +1,158 @@
+Tasker application icons
+
+These PNGs identify applications in the process list and related views.
+Product names and marks belong to their respective owners. The projects
+listed below do not sponsor or endorse Tasker.
+
+SVG Logos by Gil Barbara, via @iconify-json/logos 1.2.21
+https://github.com/gilbarbara/logos
+https://icon-sets.iconify.design/logos/
+CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
+
+Tasker asset       Original icon ID
+arc                arc
+blender            blender
+brave              brave
+bun                bun
+claude             claude-icon
+clion              clion
+codex              codex
+cursor             cursor-icon
+datagrip           datagrip
+deno               deno
+dotnet             dotnet
+drive              google-drive-2020
+dropbox            dropbox
+effects            adobe-after-effects
+elastic            elasticsearch
+emacs              emacs
+gitkraken          gitkraken
+godot              godot-icon
+goland             goland
+grafana            grafana
+illustrator        adobe-illustrator
+insomnia           insomnia
+java               java
+jetbrains          jetbrains-icon
+kubernetes         kubernetes
+lightroom          adobe-lightroom
+mariadb            mariadb-icon
+mongo              mongodb-icon
+mysql              mysql-icon
+notion             notion-icon
+npm                npm-icon
+obsidian           obsidian-icon
+ollama             ollama
+onedrive           microsoft-onedrive
+openai             openai-icon
+opera              opera
+photoshop          adobe-photoshop
+php                php
+phpstorm           phpstorm
+postman            postman-icon
+premiere           adobe-premiere
+prometheus         prometheus
+pycharm            pycharm
+rider              rider
+ruby               ruby
+rubymine           rubymine
+safari             safari
+signal             signal
+skype              skype
+sourcetree         sourcetree
+steam              steam
+sublime            sublimetext-icon
+tailscale          tailscale
+teams              microsoft-teams
+unity              unity
+unreal             unrealengine-icon
+vim                vim
+visualstudio       visual-studio
+vivaldi            vivaldi-icon
+webstorm           webstorm
+whatsapp           whatsapp-icon
+yarn               yarn
+zed                zed-icon
+
+Simple Icons by the Simple Icons contributors, via @iconify-json/simple-icons 1.2.107
+https://github.com/simple-icons/simple-icons
+https://icon-sets.iconify.design/simple-icons/
+CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
+
+Tasker asset       Original icon ID and rendering color
+access             microsoftaccess  #a4373a
+acrobat            adobeacrobatreader  #ec1c24
+alacritty          alacritty  #d7413e
+androidstudio      androidstudio  #289665
+anydesk            anydesk  #eb261c
+apache             apache  #d22128
+audacity           audacity  #1458b3
+battlenet          battledotnet  #009ae4
+bitwarden          bitwarden  #175ddc
+codium             vscodium  #218abe
+creativecloud      adobecreativecloud  #da2541
+dbeaver            dbeaver  #473f38
+element            element  #0a9879
+epic               epicgames  #242424
+excel              microsoftexcel  #107c41
+filezilla          filezilla  #b82422
+ghostty            ghostty  #3464ee
+gimp               gimp  #575044
+gog                gogdotcom  #702294
+inkscape           inkscape  #1c2024
+iterm              iterm2  #252a2d
+jellyfin           jellyfin  #8257cc
+keepassxc          keepassxc  #43882b
+krita              krita  #4285d4
+libreoffice        libreoffice  #16833c
+librewolf          librewolf  #00acae
+lmstudio           lmstudio  #725ad9
+minecraft          minecraft  #487e32
+mpv                mpv  #6b3891
+neovim             neovim  #4c994a
+nextcloud          nextcloud  #0082c9
+notepadpp          notepadplusplus  #548d30
+nvidia             nvidia  #659b00
+obs                obsstudio  #282828
+office             microsoftoffice  #d83b01
+onenote            microsoftonenote  #8034a7
+onepassword        1password  #1a75ee
+onlyoffice         onlyoffice  #ff6f3d
+openvpn            openvpn  #e97717
+operagx            operagx  #f51a3c
+outlook            microsoftoutlook  #0078d4
+plex               plex  #d89a00
+pnpm               pnpm  #e59a04
+podman             podman  #892ca0
+powerpoint         microsoftpowerpoint  #c43e1c
+powershell         powershell  #2167ae
+protonvpn          protonvpn  #6d4aff
+qbittorrent        qbittorrent  #2f72a9
+resolve            davinciresolve  #202641
+riot               riotgames  #d32936
+roblox             roblox  #215fff
+rustdesk           rustdesk  #275fd5
+sevenzip           7zip  #242424
+sqlserver          microsoftsqlserver  #cc2927
+syncthing          syncthing  #0891d1
+teamviewer         teamviewer  #0879de
+terminal           windowsterminal  #232935
+thunderbird        thunderbird  #1675ce
+tor                torbrowser  #713f97
+viber              viber  #7360f2
+virtualbox         virtualbox  #2d5178
+vlc                vlcmediaplayer  #ec7700
+vmware             vmware  #457a91
+wezterm            wezterm  #4257bd
+wireguard          wireguard  #881c23
+word               microsoftword  #185abd
+zen                zenbrowser  #232323
+zotero             zotero  #cc2936
+
+The RustRover icon is from the JetBrains brand assets.
+https://resources.jetbrains.com/storage/products/company/brand/logos/RustRover_icon.svg
+https://www.jetbrains.com/company/brand/
+RustRover is a trademark of JetBrains s.r.o.
+
+The icons were rasterized into 64 × 64 transparent PNG files with resvg.
+The earlier SVG Logos assets are credited in Iconify-Logos.txt.

@@ -514,7 +514,13 @@ impl Tasker {
                                 .child(
                                     cell(name_width, false)
                                         .gap(px(12.))
-                                        .child(app_icon(&s.name, 20.))
+                                        .child(
+                                            tasker::monitor::startup_logo(&s.name, &s.command)
+                                                .map_or_else(
+                                                    || generic_icon(&s.name, 20.),
+                                                    |key| logo(key, 20.),
+                                                ),
+                                        )
                                         .child(clipped(s.name.clone(), 14., INK).flex_1()),
                                 )
                                 .child(cell(source_width, false).child(label(

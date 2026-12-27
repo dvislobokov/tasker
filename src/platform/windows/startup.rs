@@ -49,8 +49,6 @@ fn title(value_name: &str, command: &str) -> String {
         "browser.exe" if path.to_lowercase().contains("yandex") => "Яндекс Браузер".into(),
         "securityhealthsystray.exe" => "Безопасность Windows".into(),
         "onedrivesetup.exe" => "Установка OneDrive".into(),
-        "onedrive.exe" => "Microsoft OneDrive".into(),
-        "steam.exe" => "Steam".into(),
         _ => value_name.to_owned(),
     }
 }

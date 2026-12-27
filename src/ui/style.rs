@@ -1,6 +1,6 @@
 use gpui::{prelude::*, *};
 use tasker::data::{Level, ServiceState};
-use tasker::monitor::app_identity;
+use tasker::monitor::app_logo;
 
 pub const WHITE: u32 = 0xffffff;
 pub const INK: u32 = 0x171d29;
@@ -73,18 +73,18 @@ pub fn logo(name: &str, size: f32) -> Div {
         .child(img(SharedString::from(format!("apps/{name}.png"))).size(px(size)))
 }
 pub fn app_icon(binary: &str, size: f32) -> Div {
-    if let Some((_, key)) = app_identity(binary) {
+    if let Some(key) = app_logo(binary) {
         return logo(key, size);
     }
+    generic_icon(binary, size)
+}
+pub fn generic_icon(binary: &str, size: f32) -> Div {
     let lower = binary.to_lowercase();
     let glyph = match lower.as_str() {
         "explorer.exe" | "nautilus" | "dolphin" => "folder",
-        "powershell.exe" | "windowsterminal.exe" | "cmd.exe" | "bash" | "zsh" | "sshd" | "ssh" => {
-            "terminal"
-        }
+        "cmd.exe" | "bash" | "zsh" | "sshd" | "ssh" => "terminal",
         "svchost.exe" | "services.exe" | "systemd" | "launchd" => "cog",
         "taskmgr.exe" | "system" | "gnome-shell" | "dwm.exe" => "monitor",
-        "rustrover64.exe" | "rustrover" | "cargo.exe" | "cargo" | "devenv.exe" => "code-xml",
         "audiodg.exe" | "pipewire" => "volume-2",
         "spoolsv.exe" | "cups" => "printer",
         "lsass.exe" | "msmpeng.exe" => "shield",

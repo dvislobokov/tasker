@@ -376,38 +376,8 @@ fn docker_name(name: &str) -> bool {
         )
 }
 
-pub fn app_identity(binary: &str) -> Option<(&'static str, &'static str)> {
-    let lower = binary.to_lowercase();
-    Some(match lower.strip_suffix(".exe").unwrap_or(&lower) {
-        "chrome" | "google chrome" | "google-chrome" | "google-chrome-stable" => {
-            ("Google Chrome", "chrome")
-        }
-        "code" | "visual studio code" | "code - insiders" => ("Visual Studio Code", "code"),
-        name if docker_name(name) => ("Docker Desktop", "docker"),
-        "msedge" | "microsoft edge" => ("Microsoft Edge", "edge"),
-        "telegram" | "telegram-desktop" | "telegram desktop" => ("Telegram Desktop", "telegram"),
-        "spotify" => ("Spotify", "spotify"),
-        "figma" => ("Figma", "figma"),
-        "slack" => ("Slack", "slack"),
-        "discord" => ("Discord", "discord"),
-        "firefox" => ("Firefox", "firefox"),
-        "node" | "nodejs" => ("node", "node"),
-        "rust-analyzer" => ("rust-analyzer", "rust"),
-        "rustc" => ("rustc", "rust"),
-        "idea64" | "idea" => ("IntelliJ IDEA", "idea"),
-        "python" | "python3" | "pythonw" => ("Python", "python"),
-        "zoom" | "zoom.us" => ("Zoom", "zoom"),
-        "git" => ("Git", "git"),
-        "githubdesktop" => ("GitHub Desktop", "github"),
-        "postgres" => ("postgres", "postgres"),
-        "nginx" => ("nginx", "nginx"),
-        "redis-server" => ("Redis", "redis"),
-        "tasker" => ("Tasker", "tasker"),
-        "go" => ("go", "go"),
-        _ => return None,
-    })
-}
-
+mod apps;
+pub use apps::{app_identity, app_logo, startup_logo};
 pub fn display_name(binary: &str) -> String {
     if let Some((name, icon)) = app_identity(binary) {
         if icon == "docker" {
@@ -423,8 +393,6 @@ pub fn display_name(binary: &str) -> String {
         "taskmgr.exe" => "Диспетчер задач".into(),
         "dwm.exe" => "Диспетчер окон рабочего стола".into(),
         "notepad.exe" => "Блокнот".into(),
-        "windowsterminal.exe" => "Windows Terminal".into(),
-        "powershell.exe" => "Windows PowerShell".into(),
         _ => binary.strip_suffix(".exe").unwrap_or(binary).to_owned(),
     }
 }
