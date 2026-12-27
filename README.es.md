@@ -29,27 +29,27 @@
 <table>
   <tr>
     <td width="430"><img src="assets/apps/windows.png" width="24" height="24" alt="" align="absmiddle">&nbsp;&nbsp;<strong>Windows</strong> · AMD64<br><br>
-      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.1.0/Tasker-Windows-x86_64-Setup.exe">Instalador EXE</a> &nbsp;·&nbsp;
-      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.1.0/Tasker-Windows-x86_64.msi">MSI</a> &nbsp;·&nbsp;
-      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.1.0/Tasker-Windows-x86_64.zip">ZIP portátil</a></td>
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.0/Tasker-Windows-x86_64-Setup.exe">Instalador EXE</a> &nbsp;·&nbsp;
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.0/Tasker-Windows-x86_64.msi">MSI</a> &nbsp;·&nbsp;
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.0/Tasker-Windows-x86_64.zip">ZIP portátil</a></td>
     <td width="430"><img src="assets/apps/linux.png" width="24" height="24" alt="" align="absmiddle">&nbsp;&nbsp;<strong>Linux</strong> · AMD64<br><br>
-      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.1.0/Tasker-Linux-x86_64.AppImage">AppImage</a> &nbsp;·&nbsp;
-      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.1.0/tasker_0.1.0_amd64.deb">DEB</a> &nbsp;·&nbsp;
-      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.1.0/tasker-0.1.0-1.x86_64.rpm">RPM</a></td>
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.0/Tasker-Linux-x86_64.AppImage">AppImage</a> &nbsp;·&nbsp;
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.0/tasker_0.2.0_amd64.deb">DEB</a> &nbsp;·&nbsp;
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.0/tasker-0.2.0-1.x86_64.rpm">RPM</a></td>
   </tr>
   <tr>
     <td width="430"><img src="assets/apps/apple.png" width="24" height="24" alt="" align="absmiddle">&nbsp;&nbsp;<strong>macOS</strong> · Apple Silicon<br><br>
-      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.1.0/Tasker-macOS-arm64.dmg">ARM64 DMG</a></td>
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.0/Tasker-macOS-arm64.dmg">ARM64 DMG</a></td>
     <td width="430"><img src="assets/apps/apple.png" width="24" height="24" alt="" align="absmiddle">&nbsp;&nbsp;<strong>macOS</strong> · Intel<br><br>
-      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.1.0/Tasker-macOS-x86_64.dmg">AMD64 DMG</a></td>
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.0/Tasker-macOS-x86_64.dmg">AMD64 DMG</a></td>
   </tr>
 </table>
 
 En Windows, elige el **instalador EXE** para tu cuenta o el **MSI** para todos los usuarios (requiere permisos de administrador). Para usar Tasker sin instalarlo, descomprime el **ZIP** y abre `Tasker.exe`.
 
-[Notas de la versión (EN)](docs/releases/0.1.0.md) · [Instalación (EN)](docs/guide.md#install) · [GitHub Actions](https://github.com/dvislobokov/tasker/actions/workflows/build.yml)
+[Notas de la versión (EN)](docs/releases/0.2.0.md) · [Instalación (EN)](docs/guide.md#install) · [GitHub Actions](https://github.com/dvislobokov/tasker/actions/workflows/build.yml)
 
-Sumas de verificación SHA-256 · [instaladores de Windows](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) · [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt)
+Sumas de verificación SHA-256 · [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/download/v0.2.0/SHA256SUMS.txt)
 
 Los paquetes de Windows no tienen firma digital. A partir de la versión 0.2.0, la aplicación para macOS y las imágenes DMG cuentan con firma de Developer ID y notarización de Apple.
 

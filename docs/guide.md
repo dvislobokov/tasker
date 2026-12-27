@@ -23,13 +23,13 @@ If FUSE is unavailable, run `./Tasker-Linux-x86_64.AppImage --appimage-extract-a
 
 ```sh
 # Debian or Ubuntu
-sudo apt install ./tasker_0.1.0_amd64.deb
+sudo apt install ./tasker_0.2.0_amd64.deb
 
 # Fedora
-sudo dnf install ./tasker-0.1.0-1.x86_64.rpm
+sudo dnf install ./tasker-0.2.0-1.x86_64.rpm
 ```
 
-Calculate the file's SHA-256 digest with `Get-FileHash` in PowerShell, `shasum -a 256` on macOS, or `sha256sum` on Linux. Compare it with the matching entry for your download. [Windows installers](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS-Windows.txt) · [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/download/v0.1.0/SHA256SUMS.txt).
+Calculate the file's SHA-256 digest with `Get-FileHash` in PowerShell, `shasum -a 256` on macOS, or `sha256sum` on Linux. Compare it with the matching entry for your download. [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/download/v0.2.0/SHA256SUMS.txt).
 
 ## Language
 
