@@ -1,3 +1,4 @@
+use crate::i18n::text as tr;
 use chrono::{DateTime, Local};
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
@@ -21,9 +22,9 @@ pub enum Kind {
 impl Kind {
     pub fn label(self) -> &'static str {
         match self {
-            Self::App => "Приложения",
-            Self::Background => "Фоновые",
-            Self::System => "Системные",
+            Self::App => tr::applications(),
+            Self::Background => tr::background(),
+            Self::System => tr::system_processes(),
         }
     }
 }
@@ -49,10 +50,10 @@ impl Metric {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Cpu => "Процессор",
-            Self::Memory => "Память",
-            Self::Disk => "Диск",
-            Self::Network => "Сеть",
+            Self::Cpu => tr::processor(),
+            Self::Memory => tr::memory(),
+            Self::Disk => tr::disk(),
+            Self::Network => tr::network(),
             Self::Gpu => "GPU",
         }
     }
@@ -60,9 +61,9 @@ impl Metric {
     pub fn unit(self) -> &'static str {
         match self {
             Self::Cpu | Self::Gpu => "%",
-            Self::Memory => "ГБ",
-            Self::Disk => "МБ/с",
-            Self::Network => "Мбит/с",
+            Self::Memory => tr::gigabytes(),
+            Self::Disk => tr::mb_per_sec(),
+            Self::Network => tr::megabits_per_sec(),
         }
     }
 }
@@ -97,10 +98,10 @@ pub enum DriveHealth {
 impl DriveHealth {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Healthy => "Исправен",
-            Self::Warning => "Требует внимания",
-            Self::Failed => "Неисправен",
-            Self::Offline => "Отключён",
+            Self::Healthy => tr::healthy(),
+            Self::Warning => tr::needs_attention(),
+            Self::Failed => tr::failed(),
+            Self::Offline => tr::offline(),
         }
     }
 }
@@ -233,6 +234,7 @@ pub struct Socket {
     pub protocol: &'static str,
     pub local: String,
     pub remote: Option<String>,
+    pub connected: bool,
     pub state: String,
 }
 
@@ -422,11 +424,11 @@ pub enum ServiceState {
 impl ServiceState {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Running => "Работает",
-            Self::Stopped => "Остановлена",
-            Self::Failed => "Ошибка",
-            Self::Paused => "На паузе",
-            Self::Pending => "Переход",
+            Self::Running => tr::running(),
+            Self::Stopped => tr::stopped(),
+            Self::Failed => tr::error(),
+            Self::Paused => tr::paused(),
+            Self::Pending => tr::transitioning(),
         }
     }
 }
@@ -462,9 +464,9 @@ pub enum Level {
 impl Level {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Info => "Сведения",
-            Self::Warn => "Предупреждение",
-            Self::Error => "Ошибка",
+            Self::Info => tr::details(),
+            Self::Warn => tr::warning(),
+            Self::Error => tr::error(),
         }
     }
 }
@@ -528,7 +530,12 @@ pub enum ServiceAction {
 }
 
 pub fn decimal(n: f64, digits: usize) -> String {
-    format!("{n:.digits$}").replace('.', ",")
+    let value = format!("{n:.digits$}");
+    if crate::i18n::current().uses_decimal_comma() {
+        value.replace('.', ",")
+    } else {
+        value
+    }
 }
 
 pub fn gib(bytes: u64) -> f64 {
@@ -539,29 +546,29 @@ pub fn mbps(rate: f64) -> f64 {
 }
 pub fn memory(bytes: u64) -> String {
     if bytes >= 1 << 30 {
-        format!("{} ГБ", decimal(gib(bytes), 2))
+        tr::memory_gb(decimal(gib(bytes), 2))
     } else if bytes >= 1 << 20 || bytes == 0 {
-        format!("{} МБ", bytes.div_ceil(1 << 20))
+        tr::memory_mb(bytes.div_ceil(1 << 20))
     } else {
-        format!("{} КБ", bytes.div_ceil(1024))
+        tr::memory_kb(bytes.div_ceil(1024))
     }
 }
 pub fn speed(n: f64, unit: &str) -> String {
     if n > 0.0 && n < 0.05 {
-        format!("<0,1 {unit}")
+        format!("<{} {unit}", decimal(0.1, 1))
     } else {
         format!("{} {unit}", decimal(n, 1))
     }
 }
 pub fn io_unit(rate: f64) -> (f64, &'static str) {
     if rate < 1024. {
-        (1., "Б/с")
+        (1., tr::bytes_per_sec())
     } else if rate < 1_048_576. {
-        (1024., "КБ/с")
+        (1024., tr::kb_per_sec())
     } else if rate < 1_073_741_824. {
-        (1_048_576., "МБ/с")
+        (1_048_576., tr::mb_per_sec())
     } else {
-        (1_073_741_824., "ГБ/с")
+        (1_073_741_824., tr::gb_per_sec())
     }
 }
 pub fn io_reading(rate: f64) -> (String, &'static str) {
@@ -588,7 +595,7 @@ pub fn duration(seconds: u64) -> String {
     if days == 0 {
         hms
     } else {
-        format!("{days} д {hms}")
+        tr::duration_days(days, hms)
     }
 }
 
@@ -596,17 +603,60 @@ pub fn duration(seconds: u64) -> String {
 mod tests {
     use super::*;
     #[test]
-    fn russian_units_and_uptime() {
-        assert_eq!(memory(1536 << 20), "1,50 ГБ");
+    fn localized_units_and_uptime() {
+        use crate::i18n::Language::*;
+        let (size, uptime, tiny, zero, kb, mb) = match crate::i18n::current() {
+            En => (
+                "1.50 GB",
+                "1d 01:01:01",
+                "<0.1 MB/s",
+                "0 B/s",
+                "1.5 KB/s",
+                "1.0 MB/s",
+            ),
+            Ru => (
+                "1,50 ГБ",
+                "1 д 01:01:01",
+                "<0,1 МБ/с",
+                "0 Б/с",
+                "1,5 КБ/с",
+                "1,0 МБ/с",
+            ),
+            Es => (
+                "1,50 GB",
+                "1 d 01:01:01",
+                "<0,1 MB/s",
+                "0 B/s",
+                "1,5 KB/s",
+                "1,0 MB/s",
+            ),
+            It => (
+                "1,50 GB",
+                "1 g 01:01:01",
+                "<0,1 MB/s",
+                "0 B/s",
+                "1,5 KB/s",
+                "1,0 MB/s",
+            ),
+            Ja => (
+                "1.50 GB",
+                "1 日 01:01:01",
+                "<0.1 MB/秒",
+                "0 B/秒",
+                "1.5 KB/秒",
+                "1.0 MB/秒",
+            ),
+        };
+        assert_eq!(memory(1536 << 20), size);
         assert_eq!(mbps(125_000.), 1.);
-        assert_eq!(duration(90061), "1 д 01:01:01");
-        assert_eq!(speed(0.001, "МБ/с"), "<0,1 МБ/с");
+        assert_eq!(duration(90061), uptime);
+        assert_eq!(speed(0.001, tr::mb_per_sec()), tiny);
         assert_eq!(Usage::default().value(Metric::Network), None);
         assert_eq!(Usage::default().value(Metric::Gpu), None);
-        assert_eq!(io_speed(0.), "0 Б/с");
-        assert_eq!(io_speed(32.), "32 Б/с");
-        assert_eq!(io_speed(1536.), "1,5 КБ/с");
-        assert_eq!(io_speed(1_048_576.), "1,0 МБ/с");
+        assert_eq!(io_speed(0.), zero);
+        assert_eq!(io_speed(32.), format!("32 {}", tr::bytes_per_sec()));
+        assert_eq!(io_speed(1536.), kb);
+        assert_eq!(io_speed(1_048_576.), mb);
     }
 
     #[test]

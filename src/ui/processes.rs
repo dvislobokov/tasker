@@ -58,12 +58,20 @@ impl Tasker {
     pub(super) fn processes(&self, cx: &mut Context<Self>) -> Div {
         let tight = self.layout.content < 885.;
         let view = match self.prefs.process_view {
-            ProcessView::Applications => "Группы",
-            ProcessView::Tree => "Дерево PID",
-            ProcessView::Flat => "Список",
+            ProcessView::Applications => tr::groups(),
+            ProcessView::Tree => tr::pid_tree_compact(),
+            ProcessView::Flat => tr::list(),
         };
         let tools = toolbar()
-            .child(self.tabs(&["Все", "Приложения", "Фоновые", "Системные"], cx))
+            .child(self.tabs(
+                &[
+                    tr::all(),
+                    tr::applications(),
+                    tr::background(),
+                    tr::system_processes(),
+                ],
+                cx,
+            ))
             .child(spacer())
             .child(
                 self.click(
@@ -78,7 +86,7 @@ impl Tasker {
                 "filters",
                 button(
                     "list-filter",
-                    if tight { "" } else { "Фильтры" },
+                    if tight { "" } else { tr::filters() },
                     if self.filters.iter().any(|v| *v)
                         || self.owner_filter.is_some()
                         || self.state_filter.is_some()
@@ -93,7 +101,11 @@ impl Tasker {
             ))
             .child(self.click(
                 "columns",
-                button("columns-3", if tight { "" } else { "Столбцы" }, Tone::Plain),
+                button(
+                    "columns-3",
+                    if tight { "" } else { tr::columns() },
+                    Tone::Plain,
+                ),
                 Cmd::Menu(Popup::Columns),
                 cx,
             ));
@@ -136,17 +148,13 @@ impl Tasker {
             .child(tools)
             .child(header.child(div().w(px(48.)).flex_shrink_0()));
         if let Some(err) = &self.monitor_error {
-            return body.child(empty("circle-alert", "Система недоступна", err.clone()));
+            return body.child(empty("circle-alert", tr::system_unavailable(), err.clone()));
         }
         if !self.ready {
-            return body.child(empty("cpu", "Чтение процессов…", ""));
+            return body.child(empty("cpu", tr::loading_processes(), ""));
         }
         if self.rows.is_empty() {
-            return body.child(empty(
-                "search",
-                "Процессы не найдены",
-                "Измените запрос или снимите фильтры",
-            ));
+            return body.child(empty("search", tr::no_processes(), tr::change_search()));
         }
         let list = uniform_list(
             "process-list",
@@ -289,8 +297,8 @@ impl Tasker {
                 Sort::Read if !loading => io_speed(usage.disk.read),
                 Sort::Write if !loading => io_speed(usage.disk.write),
                 Sort::Network if self.sample.socket_error.is_none() => usage.network.map_or_else(
-                    || format!("{} соед.", sockets),
-                    |v| speed(mbps(v), "Мбит/с"),
+                    || tr::connection_count(sockets),
+                    |v| speed(mbps(v), tr::megabits_per_sec()),
                 ),
                 _ => "—".into(),
             };
@@ -343,10 +351,10 @@ impl Tasker {
                 .border_t_1()
                 .border_color(rgb(LINE))
                 .child(self.process_label(p).flex_1())
-                .child(hint(format!("Процессов в группе · {}", b.count)))
+                .child(hint(tr::group_size(b.count)))
                 .child(self.click(
                     "expand",
-                    button("chevron-down", "Развернуть", Tone::Normal),
+                    button("chevron-down", tr::expand(), Tone::Normal),
                     Cmd::ToggleBranch(p.key),
                     cx,
                 ))
@@ -365,7 +373,7 @@ impl Tasker {
             })
             .child(self.click(
                 "view",
-                button("info", if tight { "" } else { "Сведения" }, Tone::Normal),
+                button("info", if tight { "" } else { tr::details() }, Tone::Normal),
                 Cmd::Modal(Modal::Process(p.key)),
                 cx,
             ))
@@ -377,9 +385,9 @@ impl Tasker {
             ));
         if !p.protected {
             let (glyph, text, action) = if p.paused {
-                ("play", "Возобновить", ProcessAction::Resume)
+                ("play", tr::resume(), ProcessAction::Resume)
             } else {
-                ("pause", "Приостановить", ProcessAction::Suspend)
+                ("pause", tr::suspend(), ProcessAction::Suspend)
             };
             bar = bar
                 .child(self.click(
@@ -394,7 +402,7 @@ impl Tasker {
                 ))
                 .child(self.click(
                     "terminate",
-                    button("circle-stop", "Завершить", Tone::Danger),
+                    button("circle-stop", tr::end_process(), Tone::Danger),
                     Cmd::Modal(Modal::Confirm(Confirm::Process(
                         p.key,
                         p.name.clone(),
@@ -403,7 +411,7 @@ impl Tasker {
                     cx,
                 ));
         } else {
-            bar = bar.child(hint("Защищён"));
+            bar = bar.child(hint(tr::protected()));
         }
         bar.child(self.click("deselect", button("x", "", Tone::Plain), Cmd::Deselect, cx))
     }

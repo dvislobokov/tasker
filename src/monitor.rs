@@ -1,4 +1,5 @@
 use crate::data::*;
+use crate::i18n::text as tr;
 use crate::platform;
 use anyhow::{Context, Result};
 use netstat2::{AddressFamilyFlags, ProtocolFlags, ProtocolSocketInfo, TcpState, get_sockets_info};
@@ -32,10 +33,10 @@ fn per_second(new: u64, old: u64, seconds: f64) -> f64 {
 
 impl Monitor {
     pub fn new() -> Result<Self> {
-        let mut system = System::new().context("Не удалось получить информацию о системе")?;
+        let mut system = System::new().context(tr::system_info_failed())?;
         system.refresh_cpu_all();
         let host = Host {
-            name: System::host_name().unwrap_or_else(|_| "Компьютер".into()),
+            name: System::host_name().unwrap_or_else(|_| tr::computer().into()),
             os: System::long_os_version().unwrap_or_else(|_| std::env::consts::OS.into()),
             cpu_name: system
                 .cpus()
@@ -207,7 +208,7 @@ impl Monitor {
                 .map(|u| u.name().to_owned())
                 .or_else(|| platform::owner(p))
                 .unwrap_or_else(|| "—".into());
-            let name = display_name(&binary);
+            let name = process_name(&binary, exe.as_deref());
             let kind = platform::kind(p, &owner, &facts);
             let disk = p.disk_usage();
             let totals = native.map_or((disk.total_read_bytes, disk.total_written_bytes, 0), |n| {
@@ -297,18 +298,18 @@ fn sockets() -> Result<Vec<Socket>> {
     )?;
     let mut result = Vec::with_capacity(list.len());
     for socket in list {
-        let (protocol, local, remote, state) = match socket.protocol_socket_info {
+        let (protocol, local, remote, state, connected) = match socket.protocol_socket_info {
             ProtocolSocketInfo::Tcp(s) => {
+                let connected = matches!(s.state, TcpState::Established);
                 let status = match s.state {
-                    TcpState::Listen => "Ожидание".to_string(),
-                    TcpState::Established => "Подключено".to_string(),
+                    TcpState::Listen => tr::listening().to_string(),
+                    TcpState::Established => tr::connected().to_string(),
                     other => match format!("{other:?}").as_str() {
-                        "TimeWait" => "Закрывается",
-                        "FinWait1" | "FinWait2" | "Closing" => "Завершение",
-                        "SynSent" | "SynReceived" => "Подключение",
-                        "Closed" | "DeleteTcb" => "Закрыто",
-                        "CloseWait" | "LastAck" => "Ожидание",
-                        "Unknown" => "Неизвестно",
+                        "TimeWait" | "CloseWait" | "LastAck" => tr::closing(),
+                        "FinWait1" | "FinWait2" | "Closing" => tr::finishing(),
+                        "SynSent" | "SynReceived" => tr::connection(),
+                        "Closed" | "DeleteTcb" => tr::closed(),
+                        "Unknown" => tr::unknown(),
                         other => other,
                     }
                     .to_owned(),
@@ -318,13 +319,15 @@ fn sockets() -> Result<Vec<Socket>> {
                     endpoint(s.local_addr, s.local_port),
                     (s.remote_port != 0).then(|| endpoint(s.remote_addr, s.remote_port)),
                     status,
+                    connected,
                 )
             }
             ProtocolSocketInfo::Udp(s) => (
                 "UDP",
                 endpoint(s.local_addr, s.local_port),
                 None,
-                "Открыт".into(),
+                tr::open().into(),
+                false,
             ),
         };
         let mut pids = socket.associated_pids;
@@ -338,6 +341,7 @@ fn sockets() -> Result<Vec<Socket>> {
                 local: local.clone(),
                 remote: remote.clone(),
                 state: state.clone(),
+                connected,
             });
         }
     }
@@ -345,7 +349,7 @@ fn sockets() -> Result<Vec<Socket>> {
         b.pid
             .is_some()
             .cmp(&a.pid.is_some())
-            .then((b.state == "Подключено").cmp(&(a.state == "Подключено")))
+            .then(b.connected.cmp(&a.connected))
             .then(b.remote.is_some().cmp(&a.remote.is_some()))
             .then(a.pid.cmp(&b.pid))
             .then(a.local.cmp(&b.local))
@@ -377,9 +381,26 @@ fn docker_name(name: &str) -> bool {
 }
 
 mod apps;
-pub use apps::{app_identity, app_logo, startup_logo};
+pub use apps::{app_identity, app_logo, is_browser_icon, startup_logo};
 pub fn display_name(binary: &str) -> String {
-    if let Some((name, icon)) = app_identity(binary) {
+    process_name(binary, None)
+}
+
+fn process_name(binary: &str, path: Option<&std::path::Path>) -> String {
+    // A real executable path disambiguates browser channels and restores
+    // process names truncated to 15 bytes by the Linux kernel.
+    let candidate = path
+        .filter(|path| {
+            path.file_name()
+                .and_then(|s| s.to_str())
+                .is_some_and(|file| {
+                    file.eq_ignore_ascii_case(binary)
+                        || (binary.len() == 15 && file.starts_with(binary))
+                })
+        })
+        .and_then(|path| path.to_str())
+        .unwrap_or(binary);
+    if let Some((name, icon)) = app_identity(candidate) {
         if icon == "docker" {
             let component = binary.strip_suffix(".exe").unwrap_or(binary);
             if !component.eq_ignore_ascii_case("Docker Desktop") {
@@ -389,10 +410,10 @@ pub fn display_name(binary: &str) -> String {
         return name.into();
     }
     match binary.to_ascii_lowercase().as_str() {
-        "explorer.exe" => "Проводник Windows".into(),
-        "taskmgr.exe" => "Диспетчер задач".into(),
-        "dwm.exe" => "Диспетчер окон рабочего стола".into(),
-        "notepad.exe" => "Блокнот".into(),
+        "explorer.exe" => tr::file_explorer().into(),
+        "taskmgr.exe" => tr::windows_task_manager().into(),
+        "dwm.exe" => tr::desktop_window_manager().into(),
+        "notepad.exe" => tr::notepad().into(),
         _ => binary.strip_suffix(".exe").unwrap_or(binary).to_owned(),
     }
 }

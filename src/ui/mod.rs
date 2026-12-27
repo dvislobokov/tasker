@@ -20,6 +20,7 @@ use std::time::{Duration, Instant};
 use style::*;
 use tasker::{
     data::{Event as LogEntry, *},
+    i18n::{self, text as tr},
     prefs::{Preferences, ProcessView},
     worker::{Action as Job, Update, Workers},
 };
@@ -64,12 +65,12 @@ impl Page {
     ];
     fn title(self) -> &'static str {
         match self {
-            Self::Processes => "Процессы",
-            Self::Performance => "Производительность",
-            Self::Services => "Службы",
-            Self::Network => "Сеть",
-            Self::Startup => "Автозагрузка",
-            Self::Journal => "Журнал",
+            Self::Processes => tr::processes(),
+            Self::Performance => tr::performance(),
+            Self::Services => tr::services(),
+            Self::Network => tr::network(),
+            Self::Startup => tr::startup(),
+            Self::Journal => tr::journal(),
         }
     }
     fn icon(self) -> &'static str {
@@ -84,11 +85,11 @@ impl Page {
     }
     fn placeholder(self) -> &'static str {
         match self {
-            Self::Processes => "Имя, PID или пользователь",
-            Self::Services => "Поиск службы",
-            Self::Network => "Процесс, адрес или порт",
-            Self::Startup => "Приложение или путь",
-            Self::Journal => "Поиск по журналу",
+            Self::Processes => tr::process_search(),
+            Self::Services => tr::service_search(),
+            Self::Network => tr::network_search(),
+            Self::Startup => tr::app_or_path(),
+            Self::Journal => tr::log_search(),
             Self::Performance => "",
         }
     }
@@ -151,16 +152,16 @@ enum Sort {
 impl Sort {
     fn title(self) -> &'static str {
         match self {
-            Self::Name => "Имя процесса",
+            Self::Name => tr::process_name(),
             Self::Pid => "PID",
-            Self::Owner => "Пользователь",
-            Self::Cpu => "ЦП",
-            Self::Memory => "Память",
-            Self::Disk => "Диск",
-            Self::Network => "Сеть",
+            Self::Owner => tr::user(),
+            Self::Cpu => tr::cpu(),
+            Self::Memory => tr::memory(),
+            Self::Disk => tr::disk(),
+            Self::Network => tr::network(),
             Self::Gpu => "GPU",
-            Self::Read => "Чтение",
-            Self::Write => "Запись",
+            Self::Read => tr::read(),
+            Self::Write => tr::write(),
         }
     }
 }
@@ -320,7 +321,7 @@ impl Tasker {
         let focus = cx.focus_handle();
         focus.focus(window);
         let search = cx.new(|cx| Input::new(Page::Processes.placeholder(), cx));
-        let program = cx.new(|cx| Input::new("Имя программы или полный путь", cx));
+        let program = cx.new(|cx| Input::new(tr::program_placeholder(), cx));
         cx.subscribe(&program, |_, _, _: &input::Changed, cx| cx.notify())
             .detach();
         cx.subscribe(&search, |this, field, _: &input::Changed, cx| {
@@ -421,43 +422,43 @@ impl Tasker {
         let tip = match &cmd {
             Cmd::Go(page) if self.layout.collapsed => Some(page.title()),
             Cmd::Collapse => Some(if self.layout.collapsed {
-                "Развернуть панель"
+                tr::expand_sidebar()
             } else {
-                "Свернуть панель"
+                tr::collapse_sidebar()
             }),
-            Cmd::Refresh => Some("Обновить сейчас · F5"),
+            Cmd::Refresh => Some(tr::refresh_shortcut()),
             Cmd::Pause => Some(if self.paused {
-                "Продолжить обновление · Пробел"
+                tr::resume_shortcut()
             } else {
-                "Приостановить обновление · Пробел"
+                tr::pause_shortcut()
             }),
-            Cmd::Menu(Popup::Filters) => Some("Фильтры"),
-            Cmd::Menu(Popup::ProcessView) => Some("Группировка и дерево процессов"),
-            Cmd::ToggleBranch(_) => Some("Развернуть или свернуть ветку · ← →"),
-            Cmd::Menu(Popup::Columns) => Some("Видимые столбцы"),
-            Cmd::Menu(Popup::Row(_)) => Some("Действия · Shift F10"),
-            Cmd::Sort(Sort::Network) => Some("Количество TCP- и UDP-сокетов процесса"),
-            Cmd::Sort(Sort::Disk) => Some("Скорость чтения и записи процесса"),
-            Cmd::Sort(Sort::Gpu) => Some("Самый загруженный блок GPU для процесса или группы"),
-            Cmd::Sort(Sort::Read) => Some("Скорость чтения по всем устройствам"),
-            Cmd::Sort(Sort::Write) => Some("Скорость записи по всем устройствам"),
-            Cmd::IoSort(Sort::Disk) => Some("По суммарной скорости чтения и записи"),
-            Cmd::IoProcesses => Some("Открыть таблицу с отдельными столбцами чтения и записи"),
+            Cmd::Menu(Popup::Filters) => Some(tr::filters()),
+            Cmd::Menu(Popup::ProcessView) => Some(tr::group_tooltip()),
+            Cmd::ToggleBranch(_) => Some(tr::expand_shortcut()),
+            Cmd::Menu(Popup::Columns) => Some(tr::visible_columns()),
+            Cmd::Menu(Popup::Row(_)) => Some(tr::actions_shortcut()),
+            Cmd::Sort(Sort::Network) => Some(tr::socket_count_hint()),
+            Cmd::Sort(Sort::Disk) => Some(tr::process_io_hint()),
+            Cmd::Sort(Sort::Gpu) => Some(tr::busiest_gpu_hint()),
+            Cmd::Sort(Sort::Read) => Some(tr::read_hint()),
+            Cmd::Sort(Sort::Write) => Some(tr::write_hint()),
+            Cmd::IoSort(Sort::Disk) => Some(tr::total_io_hint()),
+            Cmd::IoProcesses => Some(tr::open_io_columns()),
             Cmd::Graph => Some(if self.graph_open {
-                "Свернуть график"
+                tr::hide_chart()
             } else {
-                "Показать график"
+                tr::show_chart()
             }),
-            Cmd::Modal(Modal::Shortcuts) => Some("Сочетания клавиш · F1"),
-            Cmd::Modal(Modal::Device) => Some("Этот компьютер"),
-            Cmd::Modal(Modal::Settings) => Some("Настройки"),
-            Cmd::Modal(Modal::Launch) => Some("Запустить программу"),
-            Cmd::Modal(Modal::Pins) => Some("Закрепить процесс"),
-            Cmd::Modal(Modal::Process(_)) => Some("Сведения о процессе"),
-            Cmd::Compare(Some(_)) => Some("На графике"),
-            Cmd::NetworkGraph => Some("График сети"),
-            Cmd::Export => Some("Экспорт отфильтрованных событий"),
-            Cmd::Deselect => Some("Снять выделение · Esc"),
+            Cmd::Modal(Modal::Shortcuts) => Some(tr::shortcuts_hint()),
+            Cmd::Modal(Modal::Device) => Some(tr::this_computer()),
+            Cmd::Modal(Modal::Settings) => Some(tr::settings()),
+            Cmd::Modal(Modal::Launch) => Some(tr::run_program()),
+            Cmd::Modal(Modal::Pins) => Some(tr::pin_process()),
+            Cmd::Modal(Modal::Process(_)) => Some(tr::process_details()),
+            Cmd::Compare(Some(_)) => Some(tr::show_in_chart()),
+            Cmd::NetworkGraph => Some(tr::network_graph()),
+            Cmd::Export => Some(tr::export_hint()),
+            Cmd::Deselect => Some(tr::deselect_shortcut()),
             _ => None,
         };
         let mut item = element.id(id).cursor_pointer().on_click(cx.listener(
@@ -492,7 +493,7 @@ impl Render for Tasker {
             .overflow_hidden()
             .bg(rgb(WHITE))
             .text_color(rgb(INK))
-            .font_family("Inter")
+            .font_family(i18n::current().font_family())
             .text_size(px(13.))
             .line_height(px(20.))
             .track_focus(&self.focus)
@@ -576,10 +577,17 @@ pub fn run() -> anyhow::Result<()> {
             .get_dir("fonts")
             .unwrap()
             .files()
+            .filter(|file| {
+                i18n::current() == i18n::Language::Ja
+                    || !file
+                        .path()
+                        .file_name()
+                        .is_some_and(|name| name.to_string_lossy().starts_with("TaskerJP-"))
+            })
             .map(|font| Cow::Borrowed(font.contents()))
             .collect();
         if let Err(e) = cx.text_system().add_fonts(fonts) {
-            eprintln!("Inter: {e}");
+            eprintln!("Tasker fonts: {e}");
         }
         let mut bounds = Bounds::centered(None, size(px(1440.), px(900.)), cx);
         if let Some(display) = cx.primary_display() {
@@ -603,7 +611,7 @@ pub fn run() -> anyhow::Result<()> {
             },
             |window, cx| cx.new(|cx| Tasker::new(window, cx)),
         )
-        .expect("Не удалось открыть окно Tasker");
+        .unwrap_or_else(|error| panic!("{}: {error:#}", tr::window_failed()));
         cx.on_window_closed(|cx| {
             if cx.windows().is_empty() {
                 tasker::platform::shutdown();

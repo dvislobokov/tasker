@@ -14,7 +14,10 @@ fn health(drive: &Drive) -> Div {
         .flex_shrink_0()
         .child(dot(color))
         .child(label(
-            drive.health.map(DriveHealth::label).unwrap_or("Нет данных"),
+            drive
+                .health
+                .map(DriveHealth::label)
+                .unwrap_or(tr::no_data()),
             12.,
             color,
         ))
@@ -49,7 +52,7 @@ impl Tasker {
             let color = if active { ACCENT } else { SECOND };
             let name = drive
                 .map(|d| d.label.to_owned())
-                .unwrap_or_else(|| "Все диски".to_owned());
+                .unwrap_or_else(|| tr::all_disks().to_owned());
             let item = row()
                 .h(px(32.))
                 .gap(px(9.))
@@ -70,8 +73,8 @@ impl Tasker {
         let rates = self.disk_rates();
         let mut legend = row().mt(px(10.)).gap(px(8.));
         for (caption, color, value) in [
-            ("Чтение", CURVE, rates.map(|io| io.read)),
-            ("Запись", WRITE_CURVE, rates.map(|io| io.write)),
+            (tr::read(), CURVE, rates.map(|io| io.read)),
+            (tr::write(), WRITE_CURVE, rates.map(|io| io.write)),
         ] {
             legend = legend
                 .child(div().w(px(16.)).h(px(3.)).rounded_full().bg(rgb(color)))
@@ -92,7 +95,7 @@ impl Tasker {
                 .sample
                 .process(key)
                 .map(|p| format!("{} · PID {}", p.name, key.pid))
-                .unwrap_or_else(|| format!("PID {} · завершён", key.pid));
+                .unwrap_or_else(|| tr::pid_ended(key.pid));
             legend = legend.child(label(name, 12., INK)).child(self.click(
                 "reset-disk-process",
                 row().child(icon("x", 14., SECOND)),
@@ -100,10 +103,10 @@ impl Tasker {
                 cx,
             ));
         } else if !self.sample.device_io && self.drive.is_none() {
-            legend = legend.child(hint("Ввод-вывод процессов"));
+            legend = legend.child(hint(tr::process_io()));
         }
         if collecting && rates.is_some() {
-            legend = legend.child(spacer()).child(hint("Сбор данных…"));
+            legend = legend.child(spacer()).child(hint(tr::collecting()));
         }
         legend
     }
@@ -111,9 +114,9 @@ impl Tasker {
     pub(super) fn disk_stats(&self, cx: &mut Context<Self>) -> Div {
         let mut stats = col()
             .flex_1()
-            .child(row().h(px(42.)).child(heading("Состояние дисков")));
+            .child(row().h(px(42.)).child(heading(tr::disk_health())));
         if self.sample.drives.is_empty() {
-            return stats.child(hint("Нет сведений о накопителях"));
+            return stats.child(hint(tr::no_drives()));
         }
         let width =
             (self.layout.content - (self.layout.content * 0.55 - 14.).round() - 40.).max(120.);
@@ -157,20 +160,16 @@ impl Tasker {
                         row()
                             .justify_between()
                             .gap(px(8.))
-                            .child(hint(format!("Занято {}", memory(used))))
-                            .child(hint(format!("Свободно {}", memory(drive.free)))),
+                            .child(hint(tr::used_value(memory(used))))
+                            .child(hint(tr::free_value(memory(drive.free)))),
                     );
             }
             if let Some(io) = drive.rates {
                 item = item.child(
                     row()
                         .gap(px(12.))
-                        .child(label(format!("Чтение  {}", io_speed(io.read)), 12., ACCENT))
-                        .child(label(
-                            format!("Запись  {}", io_speed(io.write)),
-                            12.,
-                            0x087d69,
-                        )),
+                        .child(label(tr::read_value(io_speed(io.read)), 12., ACCENT))
+                        .child(label(tr::write_value(io_speed(io.write)), 12., 0x087d69)),
                 );
             }
             stats = stats.child(self.click(
@@ -181,20 +180,20 @@ impl Tasker {
             ));
             if self.drive.is_some() || self.sample.drives.len() == 1 {
                 if drive.capacity > 0 {
-                    stats = stats.child(info_row("Объём томов", memory(drive.capacity)));
+                    stats = stats.child(info_row(tr::volume_capacity(), memory(drive.capacity)));
                 }
                 if drive.busy.is_some() {
-                    stats = stats.child(info_row("Активное время", activity(drive)));
+                    stats = stats.child(info_row(tr::active_time(), activity(drive)));
                 }
                 if let Some(iops) = drive.iops {
-                    stats = stats.child(info_row("Операций в секунду", decimal(iops, 1)));
+                    stats = stats.child(info_row(tr::iops(), decimal(iops, 1)));
                 }
                 if drive.iops.is_some() || drive.latency_ms.is_some() {
                     stats = stats.child(info_row(
-                        "Время отклика",
+                        tr::latency(),
                         drive
                             .latency_ms
-                            .map(|v| format!("{} мс", decimal(v, 2)))
+                            .map(|v| tr::milliseconds(decimal(v, 2)))
                             .unwrap_or_else(|| "—".into()),
                     ));
                 }
@@ -213,22 +212,22 @@ impl Tasker {
                 .h(px(42.))
                 .justify_between()
                 .child(heading(if width < 420. {
-                    "Ввод-вывод"
+                    tr::io()
                 } else {
-                    "Процессы · все диски"
+                    tr::processes_all_disks()
                 }))
                 .child(self.click(
                     "all-disk-processes",
-                    button("arrow-up-right", "Все процессы", Tone::Link),
+                    button("arrow-up-right", tr::all_processes(), Tone::Link),
                     Cmd::IoProcesses,
                     cx,
                 )),
         );
         let mut header = row().h(px(32.)).px(px(8.)).rounded(px(6.)).bg(rgb(RAIL));
         for (i, (sort, caption)) in [
-            (Sort::Disk, "Процесс"),
-            (Sort::Read, "Чтение"),
-            (Sort::Write, "Запись"),
+            (Sort::Disk, tr::process()),
+            (Sort::Read, tr::read()),
+            (Sort::Write, tr::write()),
         ]
         .into_iter()
         .enumerate()
@@ -259,7 +258,7 @@ impl Tasker {
         };
         processes.sort_unstable_by(|a, b| key(b).total_cmp(&key(a)).then(a.key.cmp(&b.key)));
         if processes.is_empty() {
-            panel = panel.child(hint("Сейчас нет операций чтения или записи").my(px(14.)));
+            panel = panel.child(hint(tr::disk_idle()).my(px(14.)));
         }
         for process in processes.into_iter().take(7) {
             let active = self.comparison == Some(process.key);
@@ -296,6 +295,6 @@ impl Tasker {
                 cx,
             ));
         }
-        panel.child(hint("По всем дискам и устройствам").mt(px(6.)))
+        panel.child(hint(tr::all_devices()).mt(px(6.)))
     }
 }

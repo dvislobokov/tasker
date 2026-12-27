@@ -24,7 +24,7 @@ impl Render for Tip {
             .bg(rgb(0x253044))
             .text_color(rgb(WHITE))
             .text_size(px(12.))
-            .font_family("Inter")
+            .font_family(tasker::i18n::current().font_family())
             .line_height(px(18.))
             .rounded(px(6.))
             .shadow_md()

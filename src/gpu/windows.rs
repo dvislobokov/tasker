@@ -1,5 +1,6 @@
 //! DXGI supplies adapter identity and capacity. PDH supplies system-wide usage.
 use crate::data::{Gpu, GpuId};
+use crate::i18n::text as tr;
 use crate::platform::pdh::{Counter, Query};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
@@ -93,11 +94,11 @@ fn instance(name: &str) -> Option<(GpuId, Option<u32>, &str)> {
 
 fn engine_type(kind: &str) -> String {
     match kind {
-        "VideoDecode" => "Декодирование видео",
-        "VideoEncode" => "Кодирование видео",
-        "VideoProcessing" => "Обработка видео",
-        "Copy" => "Копирование",
-        "Compute" => "Вычисления",
+        "VideoDecode" => tr::video_decode(),
+        "VideoEncode" => tr::video_encode(),
+        "VideoProcessing" => tr::video_processing(),
+        "Copy" => tr::copy_engine(),
+        "Compute" => tr::compute(),
         other => other,
     }
     .to_owned()

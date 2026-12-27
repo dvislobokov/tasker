@@ -1,4 +1,8 @@
+#[path = "build/locales.rs"]
+mod locales;
+
 fn main() {
+    locales::generate();
     // include_dir! embeds the entire tree. Rebuild when icons are added or replaced.
     println!("cargo:rerun-if-changed=assets");
     println!("cargo:rerun-if-changed=Cargo.toml");

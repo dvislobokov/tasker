@@ -1,4 +1,5 @@
 use crate::data::*;
+use crate::i18n::text as tr;
 use anyhow::{Context, Result, ensure};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -37,7 +38,7 @@ pub fn shutdown() {
 fn check_action(action: ProcessAction) -> Result<()> {
     ensure!(
         action == ProcessAction::Resume || !EXITING.load(Ordering::Acquire),
-        "Tasker завершает работу"
+        tr::shutting_down()
     );
     Ok(())
 }
@@ -64,14 +65,14 @@ pub fn launch(program: &str) -> Result<u32> {
     let program = program.trim().trim_matches('"');
     ensure!(
         !program.is_empty() && !program.contains(['\n', '\r', '\0']),
-        "Укажите исполняемый файл"
+        tr::specify_executable()
     );
     let path = Path::new(program);
     #[cfg(windows)]
     if let Some(ext) = path.extension() {
         ensure!(
             ext.eq_ignore_ascii_case("exe") || ext.eq_ignore_ascii_case("com"),
-            "Выберите файл .exe или .com"
+            tr::select_executable()
         );
     }
     #[cfg(target_os = "macos")]
@@ -89,7 +90,7 @@ pub fn launch(program: &str) -> Result<u32> {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .context("Не удалось запустить программу")?;
+        .context(tr::program_failed())?;
     let pid = child.id();
     std::thread::spawn(move || {
         let _ = child.wait();
@@ -99,12 +100,10 @@ pub fn launch(program: &str) -> Result<u32> {
 
 #[cfg(unix)]
 pub(crate) fn output(command: &mut Command) -> Result<String> {
-    let result = command.stdin(Stdio::null()).output().with_context(|| {
-        format!(
-            "Не удалось запустить {}",
-            command.get_program().to_string_lossy()
-        )
-    })?;
+    let result = command
+        .stdin(Stdio::null())
+        .output()
+        .with_context(|| tr::launch_failed(command.get_program().to_string_lossy()))?;
     if !result.status.success() {
         let detail = String::from_utf8_lossy(&result.stderr)
             .trim()
@@ -114,11 +113,7 @@ pub(crate) fn output(command: &mut Command) -> Result<String> {
         anyhow::bail!(
             "{}",
             if detail.is_empty() {
-                format!(
-                    "{} завершилась с кодом {}",
-                    command.get_program().to_string_lossy(),
-                    result.status
-                )
+                tr::command_exited(command.get_program().to_string_lossy(), result.status)
             } else {
                 detail
             }

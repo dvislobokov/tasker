@@ -1,5 +1,6 @@
 //! Parse macOS command output separately from the launchctl and log invocations.
 use crate::data::{Event, Level, Service, ServiceState};
+use crate::i18n::text as tr;
 use chrono::DateTime;
 use serde_json::Value;
 use std::collections::HashSet;
@@ -43,7 +44,7 @@ pub(super) fn jobs(text: &str, domain: &str, disabled: Option<&HashSet<String>>)
             Some(Service {
                 name: label.into(),
                 title: label.into(),
-                description: format!("launchd · {domain} · Последний код выхода {code}"),
+                description: tr::launchd_exit(domain, code),
                 state,
                 pid,
                 automatic: disabled.map(|d| !d.contains(label)),

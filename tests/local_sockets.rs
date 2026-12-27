@@ -29,7 +29,8 @@ fn identify_our_tcp_connection_and_udp_socket() -> anyhow::Result<()> {
             s.protocol == "TCP"
                 && s.local == server
                 && s.remote.as_deref() == Some(peer.as_str())
-                && s.state == "Подключено"
+                && s.connected
+                && s.state == tasker::i18n::text::connected()
         });
         let datagram =
             own().any(|s| s.protocol == "UDP" && s.local == udp_address && s.remote.is_none());

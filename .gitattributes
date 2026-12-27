@@ -3,6 +3,7 @@
 *.cmd text eol=crlf
 *.rs text eol=lf
 *.toml text eol=lf
+*.json text eol=lf
 *.lock text eol=lf
 *.yml text eol=lf
 *.md text eol=lf

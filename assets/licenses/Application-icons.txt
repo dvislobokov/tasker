@@ -10,69 +10,224 @@ https://icon-sets.iconify.design/logos/
 CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
 
 Tasker asset       Original icon ID
+aider              aider
+android            android-icon
+ansible            ansible
+antigravity        antigravity
+appcode            appcode
 arc                arc
+arduino            arduino
+astro              astro-icon
+atom               atom-icon
+authy              authy
+aws                aws
+azure              microsoft-azure
+bash               bash-icon
+bazel              bazel-icon
+beats              beats
 blender            blender
+brackets           brackets
 brave              brave
+buildkite          buildkite-icon
 bun                bun
+chef               chef
+circleci           circleci
 claude             claude-icon
+claudecode         claude-code
+clickhouse         clickhouse-icon
+clickup            clickup-icon
+cline              cline-icon
 clion              clion
+clojure            clojure
+cloudflare         cloudflare-icon
 codex              codex
+composer           composer
+conda              conda
+consul             consul
+copilot            github-copilot
+couchdb            couchdb-icon
+crystal            crystal
+curl               curl
 cursor             cursor-icon
+dart               dart
+databricks         databricks-icon
+datadog            datadog-icon
 datagrip           datagrip
+dataspell          dataspell
+dbt                dbt-icon
 deno               deno
 dotnet             dotnet
 drive              google-drive-2020
+drone              drone-icon
 dropbox            dropbox
+duckdb             duckdb-icon
+duckduckgo         duckduckgo
+eclipse            eclipse-icon
 effects            adobe-after-effects
 elastic            elasticsearch
+electron           electron
+elixir             elixir-icon
 emacs              emacs
+envoy              envoy-icon
+erlang             erlang
+esbuild            esbuild
+eslint             eslint
+etcd               etcd
+ffmpeg             ffmpeg-icon
+firebase           firebase-icon
+flink              apache-flink-icon
+flutter            flutter-icon
+gemini             google-gemini-icon
+ghactions          github-actions
 gitkraken          gitkraken
+gitlab             gitlab-icon
 godot              godot-icon
 goland             goland
+googlecloud        google-cloud
+gradle             gradle
 grafana            grafana
+graylog            graylog-icon
+hadoop             hadoop
+haskell            haskell-icon
+helm               helm
+hermesagent        hermes-agent
+heroku             heroku-icon
+httpie             httpie-icon
+huggingface        hugging-face-icon
+hyper              hyper
 illustrator        adobe-illustrator
+influxdb           influxdb-icon
 insomnia           insomnia
 java               java
+jenkins            jenkins
+jest               jest
 jetbrains          jetbrains-icon
+julia              julia
+jupyter            jupyter
+kafka              kafka-icon
+keydb              keydb-icon
+kibana             kibana
+kotlin             kotlin-icon
 kubernetes         kubernetes
 lightroom          adobe-lightroom
+lighttpd           lighttpd
+linear             linear-icon
+logstash           logstash
+lua                lua
 mariadb            mariadb-icon
+mattermost         mattermost-icon
+maven              maven
+mercurial          mercurial
+messenger          messenger
+metabase           metabase
+mistral            mistral-ai-icon
 mongo              mongodb-icon
+mono               mono
+multipass          multipass
 mysql              mysql-icon
+n8n                n8n-icon
+nats               nats-icon
+neo4j              neo4j
+netbeans           netbeans
+netlify            netlify-icon
+newrelic           new-relic-icon
+nextjs             nextjs
+ngrok              ngrok
+nomad              nomad-icon
 notion             notion-icon
 npm                npm-icon
+nuget              nuget-icon
+nvm                nvm
 obsidian           obsidian-icon
+ocaml              ocaml
 ollama             ollama
 onedrive           microsoft-onedrive
 openai             openai-icon
+openclaw           openclaw-icon
+opencode           opencode-icon
+opensearch         opensearch-icon
+openstack          openstack-icon
 opera              opera
+otel               opentelemetry-icon
+packer             packer
+perl               perl
+perplexity         perplexity-icon
 photoshop          adobe-photoshop
 php                php
 phpstorm           phpstorm
+playwright         playwright
 postman            postman-icon
 premiere           adobe-premiere
+prettier           prettier
+prisma             prisma
+processing         processing
 prometheus         prometheus
+pulumi             pulumi-icon
+puppet             puppet-icon
+puppeteer          puppeteer
 pycharm            pycharm
+pypi               pypi
+pytorch            pytorch-icon
+qt                 qt
+qwen               qwen-code
+rabbitmq           rabbitmq-icon
+rancher            rancher-icon
+replit             replit-icon
 rider              rider
+rocketchat         rocket-chat-icon
+rollup             rollupjs
 ruby               ruby
 rubymine           rubymine
 safari             safari
+scala              scala
+selenium           selenium
+sentry             sentry-icon
 signal             signal
+sketch             sketch
 skype              skype
+snowflake          snowflake-icon
+solr               solr
 sourcetree         sourcetree
+splunk             splunk
 steam              steam
 sublime            sublimetext-icon
+subversion         subversion
+supabase           supabase-icon
+swift              swift
 tailscale          tailscale
+tailwind           tailwindcss-icon
+tauri              tauri
 teams              microsoft-teams
+tensorflow         tensorflow
+terraform          terraform-icon
+tidal              tidal-icon
+todoist            todoist-icon
+tomcat             tomcat
+trello             trello
+turbo              turborepo-icon
+typescript         typescript-icon
 unity              unity
 unreal             unrealengine-icon
+vagrant            vagrant-icon
+valkey             valkey-icon
+vault              vault-icon
+vercel             vercel-icon
 vim                vim
 visualstudio       visual-studio
+vite               vite-icon
+vitest             vitest
 vivaldi            vivaldi-icon
+webkit             webkit
+webpack            webpack
 webstorm           webstorm
 whatsapp           whatsapp-icon
+wire               wire
+xcode              xcode
 yarn               yarn
 zed                zed-icon
+zig                zig
+zsh                zsh
+zulip              zulip-icon
 
 Simple Icons by the Simple Icons contributors, via @iconify-json/simple-icons 1.2.107
 https://github.com/simple-icons/simple-icons
@@ -80,79 +235,326 @@ https://icon-sets.iconify.design/simple-icons/
 CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
 
 Tasker asset       Original icon ID and rendering color
+ableton            abletonlive  #202020
 access             microsoftaccess  #a4373a
 acrobat            adobeacrobatreader  #ec1c24
+adobexd            adobexd  #c43b9e
+affinity           affinity  #273038
 alacritty          alacritty  #d7413e
+alfred             alfred  #6941a5
+amazongames        amazongames  #2166d3
 androidstudio      androidstudio  #289665
+ant                apacheant  #993366
 anydesk            anydesk  #eb261c
+anytype            anytype  #252733
 apache             apache  #d22128
+ardour             ardour  #c7312b
+aseprite           aseprite  #665b71
 audacity           audacity  #1458b3
+audition           adobeaudition  #443cca
+autocad            autocad  #d93136
+autodesk           autodesk  #20232a
 battlenet          battledotnet  #009ae4
+beekeeper          beekeeperstudio  #c58511
+bevy               bevy  #25282e
 bitwarden          bitwarden  #175ddc
+borg               borgbackup  #1a8c94
+caddy              caddy  #1494ac
+charles            charles  #28799f
+chocolatey         chocolatey  #6b4437
+cinema             cinema4d  #135abe
+cocos              cocos  #2986be
+codeblocks         codeblocks  #347ac4
 codium             vscodium  #218abe
+construct          construct3  #136db4
+coreldraw          coreldraw  #359d48
 creativecloud      adobecreativecloud  #da2541
+cryengine          cryengine  #15232f
+curseforge         curseforge  #ef5837
 dbeaver            dbeaver  #473f38
+deezer             deezer  #8449ee
+deluge             deluge  #2c64a6
+designer           affinitydesigner  #186cc3
+dolphinemu         dolphin  #138bcc
+dreamweaver        adobedreamweaver  #bf2387
+duplicati          duplicati  #2381d0
+ea                 ea  #e74432
+electronfiddle     electronfiddle  #397c8b
 element            element  #0a9879
 epic               epicgames  #242424
+evernote           evernote  #009b46
 excel              microsoftexcel  #107c41
 filezilla          filezilla  #b82422
+floorp             floorp  #426bba
+fly                flydotio  #7045d6
+foobar             foobar2000  #292c31
+fossil             fossilscm  #256892
+freecad            freecad  #1b5b94
+gamemaker          gamemaker  #151e28
 ghostty            ghostty  #3464ee
 gimp               gimp  #575044
+gitextensions      gitextensions  #2365ac
+gitlfs             gitlfs  #f05033
+gitwindows         gitforwindows  #287cc1
+gnometerminal      gnometerminal  #252a2e
 gog                gogdotcom  #702294
+gstreamer          gstreamer  #36854d
+guilded            guilded  #d19615
+helium             heliumbrowser  #372cc8
+helix              helix  #7447b0
+heroic             heroicgameslauncher  #1455ab
+houdini            houdini  #f06514
+htop               htop  #189140
+icloud             icloud  #2086d7
+indesign           adobeindesign  #df2969
 inkscape           inkscape  #1c2024
+itch               itchdotio  #e84e55
 iterm              iterm2  #252a2d
+jaeger             jaeger  #3589ac
 jellyfin           jellyfin  #8257cc
+jitsi              jitsi  #1466a0
+joplin             joplin  #1476b9
+kakaotalk          kakaotalk  #432824
 keepassxc          keepassxc  #43882b
+kicad              kicad  #28579c
+kitty              kitty  #2a343a
+kodi               kodi  #168bc9
 krita              krita  #4285d4
+lapce              lapce  #3373ca
+latex              latex  #008080
+lazarus            lazarus  #cb4c25
+lens               lens  #246ded
 libreoffice        libreoffice  #16833c
 librewolf          librewolf  #00acae
+line               line  #04a345
+lmms               lmms  #28a736
 lmstudio           lmstudio  #725ad9
+localsend          localsend  #088480
+logseq             logseq  #367780
+lutris             lutris  #e47114
+megasync           mega  #cd171e
 minecraft          minecraft  #487e32
+minio              minio  #c72c48
+modrinth           modrinth  #059761
 mpv                mpv  #6b3891
+mullvad            mullvad  #22598c
+mumble             mumble  #245d87
+musescore          musescore  #1855aa
+nano               nano  #534cca
 neovim             neovim  #4c994a
 nextcloud          nextcloud  #0082c9
+nexus              nexusmods  #ce6c17
 notepadpp          notepadplusplus  #548d30
+nushell            nushell  #408548
 nvidia             nvidia  #659b00
 obs                obsstudio  #282828
+octave             octave  #1073ad
 office             microsoftoffice  #d83b01
 onenote            microsoftonenote  #8034a7
 onepassword        1password  #1a75ee
 onlyoffice         onlyoffice  #ff6f3d
+openscad           openscad  #da960d
 openvpn            openvpn  #e97717
 operagx            operagx  #f51a3c
 outlook            microsoftoutlook  #0078d4
+owncloud           owncloud  #173a65
+photo              affinityphoto  #972fba
+pipx               pipx  #2274ab
+playcanvas         playcanvas  #f26300
 plex               plex  #d89a00
 pnpm               pnpm  #e59a04
 podman             podman  #892ca0
 powerpoint         microsoftpowerpoint  #c43e1c
 powershell         powershell  #2167ae
+protondrive        protondrive  #5e43ca
+protonmail         protonmail  #6d4aff
 protonvpn          protonvpn  #6d4aff
+publisher          affinitypublisher  #bf4117
 qbittorrent        qbittorrent  #2f72a9
+qemu               qemu  #e37500
+qgis               qgis  #709e27
+raycast            raycast  #e53a3e
+rclone             rclone  #2375bc
+resharper          resharper  #cb2465
 resolve            davinciresolve  #202641
+retroarch          retroarch  #20252a
 riot               riotgames  #d32936
 roblox             roblox  #215fff
+robloxstudio       robloxstudio  #1675dd
+rockstar           rockstargames  #e49900
+ruff               ruff  #5133b1
 rustdesk           rustdesk  #275fd5
+scylla             scylladb  #397b92
 sevenzip           7zip  #242424
+sharex             sharex  #238ecc
+shotcut            shotcut  #1f5a68
+simplenote         simplenote  #337bd5
+sketchup           sketchup  #0c507c
 sqlserver          microsoftsqlserver  #cc2927
+streamlabs         streamlabs  #17816c
 syncthing          syncthing  #0891d1
+teamspeak          teamspeak  #1d519e
 teamviewer         teamviewer  #0879de
 terminal           windowsterminal  #232935
 thunderbird        thunderbird  #1675ce
+ticktick           ticktick  #4468ce
 tor                torbrowser  #713f97
+tower              tower  #1169c4
+transmission       transmission  #c6302e
+tuta               tuta  #801e36
+typst              typst  #16829c
+ubisoft            ubisoft  #24272d
 viber              viber  #7360f2
 virtualbox         virtualbox  #2d5178
 vlc                vlcmediaplayer  #ec7700
 vmware             vmware  #457a91
+warp               warp  #2457cb
+wechat             wechat  #11a654
 wezterm            wezterm  #4257bd
+windsurf           windsurf  #127d77
+wine               wine  #78283d
 wireguard          wireguard  #881c23
 word               microsoftword  #185abd
+xbox               xbox  #107c10
+ytmusic            youtubemusic  #e31c23
 zen                zenbrowser  #232323
+zerotier           zerotier  #c5810e
 zotero             zotero  #cc2936
+
+Devicon by the Devicon contributors, via @iconify-json/devicon 1.2.95
+https://github.com/devicons/devicon
+MIT, see Devicon-MIT.txt
+
+Tasker asset       Original icon ID
+airflow            apacheairflow
+anaconda           anaconda
+argocd             argocd
+biome              biome
+bruno              bruno
+canva              canva
+cassandra          cassandra
+clang              llvm
+cmake              cmake
+containerd         containerd
+delphi             delphi
+fish               fish
+flyway             flyway
+forgejo            forgejo
+gcc                gcc
+gitea              gitea
+groovy             groovy
+haproxy            haproxy
+hoppscotch         hoppscotch
+hyperv             hyperv
+k3s                k3s
+kate               kate
+kdenlive           kdenlive
+liquibase          liquibase
+love               love2d
+matlab             matlab
+maya               maya
+monogame           monogame
+msbuild            msbuild
+nim                nim
+poetry             poetry
+putty              putty
+pytest             pytest
+racket             racket
+radstudio          radstudio
+renpy              renpy
+rstats             r
+rstudio            rstudio
+sqldev             sqldeveloper
+sqlite             sqlite
+starship           starship
+tmux               tmux
+tofu               opentofu
+tortoisegit        tortoisegit
+uv                 uv
+wireshark          wireshark
+
+Browser Logos by Cătălin Mariș and contributors
+https://github.com/alrra/browser-logos/tree/58881b84c4d73adc03c06fa2c275a7abee02d935
+MIT, see Browser-Logos-MIT.txt
+
+Tasker asset       Original path
+bravenightly       src/brave-nightly/brave-nightly_64x64.png
+chromecanary       src/chrome-canary/chrome-canary_64x64.png
+chromium           src/chromium/chromium_64x64.png
+edgedev            src/edge-dev/edge-dev_64x64.png
+falkon             src/falkon/falkon_64x64.png
+ffdev              src/firefox-developer-edition/firefox-developer-edition_64x64.png
+ffnightly          src/firefox-nightly/firefox-nightly_64x64.png
+maxthon            src/maxthon/maxthon_64x64.png
+midori             src/midori/midori_64x64.png
+operadev           src/opera-developer/opera-developer_64x64.png
+palemoon           src/pale-moon/pale-moon_64x64.png
+qutebrowser        src/qutebrowser/qutebrowser_64x64.png
+seamonkey          src/seamonkey/seamonkey_64x64.png
+vivaldisnapshot    src/vivaldi-snapshot/vivaldi-snapshot_64x64.png
+yandex             src/yandex/yandex_64x64.png
+
+Dashboard Icons by Homarr Labs and contributors
+https://github.com/homarr-labs/dashboard-icons/tree/a3b1928ca23eb004d33577c7473474aeb0d58bef
+Apache-2.0, see Dashboard-Icons-APACHE.txt
+Tasker scales the original images to 64 × 64 with transparent padding.
+
+Tasker asset       Original path
+alertmanager       png/alertmanager.png
+bazarr             png/bazarr.png
+btop               png/btop.png
+chromebeta         png/chrome-beta.png
+chromedev          png/chrome-dev.png
+cloudflared        png/cloudflared.png
+codeserver         png/code-server.png
+deepl              png/deepl.png
+filebrowser        png/filebrowser.png
+fleet              png/jetbrains-fleet.png
+frp                png/frp.png
+glances            png/glances.png
+goaccess           png/goaccess.png
+handbrake          png/handbrake.png
+homeassistant      png/home-assistant.png
+homebrew           png/homebrew.png
+jellyseerr         png/jellyseerr.png
+keepass            png/keepass.png
+kiwix              png/kiwix.png
+lidarr             png/lidarr.png
+loki               png/loki.png
+mosquitto          png/mosquitto.png
+mullvadbrowser     png/mullvad-browser.png
+netbird            png/netbird.png
+netdata            png/netdata.png
+nodered            png/node-red.png
+openwebui          png/open-webui.png
+portainer          png/portainer.png
+prowlarr           png/prowlarr.png
+radarr             png/radarr.png
+rdp                png/microsoft-remote-desktop.png
+readarr            png/readarr.png
+restic             png/restic.png
+sabnzbd            png/sabnzbd.png
+sonarr             png/sonarr.png
+sqlitebrowser      png/sqlitebrowser.png
+stremio            png/stremio.png
+sublimemerge       png/sublime-merge.png
+traefik            png/traefik.png
+tvheadend          png/tvheadend.png
+ucbrowser          png/uc-browser.png
+vaultwarden        png/vaultwarden.png
+windirstat         png/windirstat.png
+xpipe              png/xpipe.png
+yazi               png/yazi.png
+zellij             png/zellij.png
 
 The RustRover icon is from the JetBrains brand assets.
 https://resources.jetbrains.com/storage/products/company/brand/logos/RustRover_icon.svg
 https://www.jetbrains.com/company/brand/
 RustRover is a trademark of JetBrains s.r.o.
 
-The icons were rasterized into 64 × 64 transparent PNG files with resvg.
+The logos for Cargo, Minikube, PowerToys, GitUI, k9s, fd, bat and Fastfetch
+come from their respective source repositories. See GitHub-Tools.txt for
+the exact files, revisions, processing notes and license texts.
+
+The icons are packaged as 64 × 64 PNG files.
 The earlier SVG Logos assets are credited in Iconify-Logos.txt.

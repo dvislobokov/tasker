@@ -398,7 +398,7 @@ impl Tasker {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Выбрать".into()),
+            prompt: Some(tr::choose().into()),
         });
         cx.spawn(async move |this, cx| {
             if let Ok(Ok(Some(paths))) = response.await
@@ -416,7 +416,7 @@ impl Tasker {
     }
     fn export(&mut self, cx: &mut Context<Self>) {
         if self.rows.is_empty() {
-            self.report("Нет записей для экспорта", true, cx);
+            self.report(tr::no_export_entries(), true, cx);
             return;
         }
         let dir = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
@@ -443,7 +443,7 @@ impl Tasker {
     }
     fn accept(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.busy {
-            self.report("Дождитесь завершения предыдущей команды", false, cx);
+            self.report(tr::wait_previous(), false, cx);
             return;
         }
         let Some(Modal::Confirm(confirmation)) = self.modal.take() else {
@@ -452,7 +452,7 @@ impl Tasker {
         let action = match confirmation {
             Confirm::Process(key, _, action) => {
                 if self.sample.process(key).is_none_or(|p| p.protected) {
-                    self.report("Процесс защищён или завершён", true, cx);
+                    self.report(tr::protected_or_ended(), true, cx);
                     return;
                 }
                 Job::Process(key, action)
@@ -533,9 +533,9 @@ impl Tasker {
                 if matches!(modal, Modal::Launch | Modal::Sources | Modal::Pins) {
                     self.program.update(cx, |field, cx| {
                         field.placeholder = match modal {
-                            Modal::Sources => "Поиск службы",
-                            Modal::Pins => "Поиск приложения",
-                            _ => "Имя программы или полный путь",
+                            Modal::Sources => tr::service_search(),
+                            Modal::Pins => tr::app_search(),
+                            _ => tr::program_placeholder(),
                         }
                         .into();
                         field.set(String::new(), cx);
@@ -549,7 +549,7 @@ impl Tasker {
             Cmd::Launch => {
                 let path = self.program.read(cx).text.trim().to_owned();
                 if path.is_empty() {
-                    self.report("Укажите имя программы или выберите файл", true, cx);
+                    self.report(tr::specify_program(), true, cx);
                 } else if !self.busy {
                     self.busy = true;
                     self.workers.request(Job::Launch(path));
@@ -560,7 +560,7 @@ impl Tasker {
             Cmd::Export => self.export(cx),
             Cmd::Copy(text) => {
                 cx.write_to_clipboard(ClipboardItem::new_string(text));
-                self.report("Скопировано", false, cx);
+                self.report(tr::copied(), false, cx);
             }
             Cmd::Interval(v) => {
                 self.prefs.interval = v;
@@ -662,7 +662,7 @@ impl Tasker {
                 if let Some(key) = self.sample.by_pid(pid).map(|p| p.key) {
                     self.reveal_process(key);
                 } else {
-                    self.report("Процесс уже завершён", true, cx);
+                    self.report(tr::already_exited(), true, cx);
                 }
             }
             Cmd::Compare(key) => {

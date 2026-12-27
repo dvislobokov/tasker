@@ -101,19 +101,22 @@ fn applications(processes: &[Process], matched: &[usize], nodes: &mut [Branch]) 
         let application = ids.iter().any(|&i| {
             let p = &processes[i];
             p.kind == Kind::App
-                || matches!(
-                    tasker::monitor::app_identity(&p.binary).map(|(_, icon)| icon),
-                    Some(
-                        "chrome"
-                            | "firefox"
-                            | "edge"
-                            | "code"
-                            | "discord"
-                            | "slack"
-                            | "spotify"
-                            | "docker"
-                    )
-                )
+                || tasker::monitor::app_identity(&p.binary)
+                    .or_else(|| tasker::monitor::app_identity(p.exe.as_deref()?.to_str()?))
+                    .is_some_and(|(_, icon)| {
+                        tasker::monitor::is_browser_icon(icon)
+                            || matches!(
+                                icon,
+                                "code"
+                                    | "codium"
+                                    | "cursor"
+                                    | "windsurf"
+                                    | "discord"
+                                    | "slack"
+                                    | "spotify"
+                                    | "docker"
+                            )
+                    })
         });
         // Independent instances of a system host, shell or interpreter are not a family.
         if !application {
@@ -372,6 +375,23 @@ mod tests {
                 .iter()
                 .all(|n| n.count == 1 && n.parent.is_none())
         );
+    }
+
+    #[test]
+    fn browser_channels_group_and_command_line_tools_stay_independent() {
+        let ps = [
+            process(1, None, "chromium"),
+            process(2, Some(1), "chromium"),
+            process(3, None, "firefox-nightly"),
+            process(4, Some(3), "firefox-nightly"),
+            process(5, None, "cargo"),
+            process(6, None, "cargo"),
+        ];
+        let grouped = forest(&ps, ProcessView::Applications, &[]);
+        assert_eq!(grouped.nodes[0].count, 2);
+        assert_eq!(grouped.nodes[2].count, 2);
+        assert_eq!(grouped.nodes[4].count, 1);
+        assert_eq!(grouped.nodes[5].count, 1);
     }
 
     #[test]

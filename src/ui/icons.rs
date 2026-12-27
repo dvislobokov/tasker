@@ -69,13 +69,13 @@ impl Tasker {
         }
         // Linux may truncate a process name even when the complete executable
         // path is available. Prefer its precise basename to a generic glyph.
-        if let Some(key) = tasker::monitor::app_logo(&p.binary).or_else(|| {
-            p.exe
-                .as_deref()?
-                .file_name()?
-                .to_str()
-                .and_then(tasker::monitor::app_logo)
-        }) {
+        if let Some(key) = p
+            .exe
+            .as_deref()
+            .and_then(|path| path.to_str())
+            .and_then(tasker::monitor::app_logo)
+            .or_else(|| tasker::monitor::app_logo(&p.binary))
+        {
             return logo(key, side);
         }
         generic_icon(&p.binary, side)

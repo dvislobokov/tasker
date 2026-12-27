@@ -1,3 +1,4 @@
+use crate::i18n::text as tr;
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::fs::{self, OpenOptions};
@@ -83,7 +84,7 @@ impl Preferences {
         prefs
     }
     pub fn save(&self) -> Result<()> {
-        let dir = config_dir().context("Нет папки настроек пользователя")?;
+        let dir = config_dir().context(tr::no_config_dir())?;
         fs::create_dir_all(&dir)?;
         write_atomic(
             &dir.join("preferences.json"),
@@ -94,10 +95,10 @@ impl Preferences {
 
 /// Write alongside the destination first. A failed operation leaves the original intact.
 pub fn write_atomic(path: &Path, content: &[u8]) -> Result<()> {
-    ensure!(!path.is_symlink(), "Нельзя изменять символическую ссылку");
+    ensure!(!path.is_symlink(), tr::cannot_modify_symlink());
     let file = path
         .file_name()
-        .context("Отсутствует имя файла")?
+        .context(tr::missing_filename())?
         .to_string_lossy();
     let tmp = path.with_file_name(format!(".{file}.{}.tmp", std::process::id()));
     let mut out = OpenOptions::new().create_new(true).write(true).open(&tmp)?;

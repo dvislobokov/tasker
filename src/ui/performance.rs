@@ -183,11 +183,11 @@ impl Tasker {
             let ratio = n as f32 / ticks as f32;
             let seconds = (period as f32 * (1. - ratio)).round() as u64;
             let label_text = if n == ticks {
-                "Сейчас".to_owned()
+                tr::now().to_owned()
             } else if period == 60 {
-                format!("−{seconds} с")
+                tr::seconds_ago(seconds)
             } else {
-                format!("−{} мин", seconds / 60)
+                tr::minutes_ago(seconds / 60)
             };
             let offset = if n == ticks {
                 60.
@@ -322,17 +322,15 @@ impl Tasker {
         graph = graph.child(plot_area);
         if let Some(reading) = hovered {
             let text = if disk {
-                format!(
-                    "−{} с   Чтение {}   Запись {}",
+                tr::disk_tooltip(
                     reading.ago.round(),
                     io_speed(reading.primary * 1_048_576.),
-                    io_speed(reading.secondary.unwrap_or_default() * 1_048_576.)
+                    io_speed(reading.secondary.unwrap_or_default() * 1_048_576.),
                 )
             } else {
-                format!(
-                    "−{} с   {}",
+                tr::point_tooltip(
                     reading.ago.round(),
-                    metric_value(self.metric, reading.primary)
+                    metric_value(self.metric, reading.primary),
                 )
             };
             graph = graph.child(
@@ -381,7 +379,7 @@ impl Tasker {
             } else if reading.is_none() {
                 String::new()
             } else if *metric == Metric::Memory && !tight {
-                format!("/ {} ГБ", gib(self.sample.host.total_memory).round())
+                tr::memory_capacity(gib(self.sample.host.total_memory).round())
             } else {
                 metric.unit().to_owned()
             };
@@ -400,7 +398,7 @@ impl Tasker {
                         })
                         .child(label(
                             if self.layout.content < 820. && *metric == Metric::Cpu {
-                                "ЦП"
+                                tr::cpu()
                             } else {
                                 metric.label()
                             },
@@ -452,11 +450,7 @@ impl Tasker {
                 })
                 .when(!active, |d| d.hover(|h| h.bg(rgb(0xe7ebf1))))
                 .child(label(
-                    if tight {
-                        v.to_string()
-                    } else {
-                        format!("{v} мин")
-                    },
+                    if tight { v.to_string() } else { tr::minutes(v) },
                     12.,
                     if active { INK } else { SECOND },
                 ));
@@ -490,18 +484,18 @@ impl Tasker {
                 .justify_between()
                 .h(px(42.))
                 .child(heading(if self.metric == Metric::Gpu {
-                    "Видеокарта"
+                    tr::graphics_card()
                 } else {
                     self.metric.label()
                 }))
-                .child(hint(format!("За {} мин", self.period / 60))),
+                .child(hint(tr::period_label(self.period / 60))),
         );
         let rows: Vec<(&str, String)> = match self.metric {
             Metric::Cpu => vec![
-                ("Процессор", h.cpu_name.clone()),
-                ("Логические ядра", h.cores.to_string()),
-                ("Процессы", sample.processes.len().to_string()),
-                ("Потоки", {
+                (tr::processor(), h.cpu_name.clone()),
+                (tr::logical_cores(), h.cores.to_string()),
+                (tr::processes(), sample.processes.len().to_string()),
+                (tr::threads(), {
                     let n = sample
                         .processes
                         .iter()
@@ -515,22 +509,22 @@ impl Tasker {
                 }),
             ],
             Metric::Memory => vec![
-                ("Установлено", memory(h.total_memory)),
-                ("Используется", memory(sample.usage.memory)),
+                (tr::installed(), memory(h.total_memory)),
+                (tr::in_use(), memory(sample.usage.memory)),
                 (
-                    "Доступно",
+                    tr::available(),
                     memory(h.total_memory.saturating_sub(sample.usage.memory)),
                 ),
-                ("Подкачка", memory(h.swap)),
+                (tr::swap(), memory(h.swap)),
             ],
             Metric::Disk => return self.disk_stats(cx),
             Metric::Network => {
                 let (rx, tx) = sample.traffic();
                 vec![
-                    ("Приём", speed(mbps(rx), "Мбит/с")),
-                    ("Отправка", speed(mbps(tx), "Мбит/с")),
-                    ("Интерфейсы", sample.interfaces.len().to_string()),
-                    ("Соединения", sample.sockets.len().to_string()),
+                    (tr::receive(), speed(mbps(rx), tr::megabits_per_sec())),
+                    (tr::send(), speed(mbps(tx), tr::megabits_per_sec())),
+                    (tr::interfaces(), sample.interfaces.len().to_string()),
+                    (tr::connections(), sample.sockets.len().to_string()),
                 ]
             }
             Metric::Gpu => {
@@ -541,14 +535,14 @@ impl Tasker {
                 if let Some(used) = gpu.dedicated {
                     let mut amount = memory(used);
                     if let Some(total) = gpu.capacity {
-                        amount.push_str(&format!(" из {}", memory(total)));
+                        amount.push_str(&tr::of_capacity(memory(total)));
                     }
-                    fields.push(("Видеопамять", amount));
+                    fields.push((tr::video_memory(), amount));
                 } else if let Some(capacity) = gpu.capacity {
-                    fields.push(("Объём видеопамяти", memory(capacity)));
+                    fields.push((tr::vram_capacity(), memory(capacity)));
                 }
                 if let Some(shared) = gpu.shared {
-                    fields.push(("Общая память", memory(shared)));
+                    fields.push((tr::shared_memory(), memory(shared)));
                 }
                 fields
             }
@@ -570,10 +564,13 @@ impl Tasker {
             }
             for (name, value) in types {
                 if value > 0.
-                    || matches!(
-                        name,
-                        "3D" | "Копирование" | "Кодирование видео" | "Декодирование видео"
-                    )
+                    || [
+                        "3D",
+                        tr::copy_engine(),
+                        tr::video_encode(),
+                        tr::video_decode(),
+                    ]
+                    .contains(&name)
                 {
                     stats =
                         stats.child(info_row(name.to_owned(), speed(value as f64, "%")).h(px(35.)));
@@ -586,8 +583,8 @@ impl Tasker {
         let avg = data.iter().map(|r| r.primary).sum::<f64>() / data.len() as f64;
         let peak = data.iter().map(|r| r.primary).fold(0., f64::max);
         stats
-            .child(info_row("Среднее", metric_value(self.metric, avg)))
-            .child(info_row("Максимум", metric_value(self.metric, peak)))
+            .child(info_row(tr::average(), metric_value(self.metric, avg)))
+            .child(info_row(tr::maximum(), metric_value(self.metric, peak)))
     }
     fn ranking(&self, cx: &mut Context<Self>) -> Div {
         if self.metric == Metric::Disk {
@@ -600,18 +597,18 @@ impl Tasker {
                 .h(px(42.))
                 .justify_between()
                 .child(heading(if network {
-                    "Интерфейсы"
+                    tr::interfaces()
                 } else {
-                    "Нагрузка по процессам"
+                    tr::process_load()
                 }))
                 .child(self.click(
                     "rank-all",
                     button(
                         "arrow-up-right",
                         if network {
-                            "Соединения"
+                            tr::connections()
                         } else {
-                            "Все процессы"
+                            tr::all_processes()
                         },
                         Tone::Link,
                     ),
@@ -636,7 +633,11 @@ impl Tasker {
                                 .child(label(n.name.clone(), 13., INK).w_full())
                                 .child(hint(n.address.clone()).w_full()),
                         )
-                        .child(label(speed(mbps(n.received + n.sent), "Мбит/с"), 13., INK)),
+                        .child(label(
+                            speed(mbps(n.received + n.sent), tr::megabits_per_sec()),
+                            13.,
+                            INK,
+                        )),
                 );
             }
         } else {
@@ -654,9 +655,9 @@ impl Tasker {
                     .active_gpu()
                     .is_some_and(|gpu| !gpu.processes.is_empty())
                 {
-                    "Сейчас нет активных процессов GPU"
+                    tr::gpu_idle()
                 } else {
-                    "Нет данных о загрузке GPU по процессам"
+                    tr::no_process_gpu()
                 };
                 panel = panel.child(hint(message).mt(px(12.)));
             }
@@ -743,7 +744,7 @@ impl Tasker {
                         .h(px(154.))
                         .justify_center()
                         .items_center()
-                        .child(hint("Для этого диска нет данных о чтении и записи")),
+                        .child(hint(tr::disk_stats_missing())),
                 );
             } else {
                 let legend = self.disk_legend(data.len() < 2, cx);
@@ -754,11 +755,11 @@ impl Tasker {
             && self.active_gpu().is_none_or(|gpu| gpu.busy.is_none())
         {
             let reason = if !self.ready || !self.sample.measured {
-                "Сбор данных…"
+                tr::collecting()
             } else if self.active_gpu().is_some() {
-                "Драйвер не передаёт данные о загрузке GPU"
+                tr::gpu_driver_unavailable()
             } else {
-                "Система не предоставила сведения о GPU"
+                tr::no_gpu()
             };
             chart = chart.child(
                 col()
@@ -788,7 +789,7 @@ impl Tasker {
                         .map(|g| g.name.clone())
                         .unwrap_or_default()
                 } else {
-                    "Вся система".to_owned()
+                    tr::whole_system().to_owned()
                 }));
             if let Some(key) = self.comparison {
                 let desc = self
@@ -803,7 +804,7 @@ impl Tasker {
                                 .unwrap_or_else(|| "—".into())
                         )
                     })
-                    .unwrap_or_else(|| format!("PID {} · завершён", key.pid));
+                    .unwrap_or_else(|| tr::pid_ended(key.pid));
                 legend = legend
                     .child(div().w(px(16.)).h(px(3.)).ml(px(10.)).bg(rgb(CURVE)))
                     .child(label(desc, 12., SECOND))
@@ -815,7 +816,7 @@ impl Tasker {
                     ));
             }
             if data.len() < 2 {
-                legend = legend.child(spacer()).child(hint("Сбор данных…"));
+                legend = legend.child(spacer()).child(hint(tr::collecting()));
             }
             chart = chart.child(self.graph(data, cx)).child(legend);
         }

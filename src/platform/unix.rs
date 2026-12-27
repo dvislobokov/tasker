@@ -1,5 +1,6 @@
 use super::{ProcessFacts, critical_name};
 use crate::data::{Kind, ProcessAction, ProcessKey};
+use crate::i18n::text as tr;
 use anyhow::{Result, ensure};
 use std::collections::HashSet;
 use std::sync::{LazyLock, Mutex};
@@ -36,56 +37,66 @@ pub fn kind(p: &Process, _owner: &str, _facts: &ProcessFacts) -> Kind {
                 | "alacritty"
                 | "gedit"
         )
-        || crate::monitor::app_identity(&name).is_some_and(|(_, icon)| {
-            matches!(
-                icon,
-                "chrome"
-                    | "firefox"
-                    | "librewolf"
-                    | "brave"
-                    | "opera"
-                    | "zen"
-                    | "vivaldi"
-                    | "thunderbird"
-                    | "signal"
-                    | "teams"
-                    | "slack"
-                    | "code"
-                    | "codium"
-                    | "cursor"
-                    | "zed"
-                    | "sublime"
-                    | "pycharm"
-                    | "goland"
-                    | "rustrover"
-                    | "webstorm"
-                    | "phpstorm"
-                    | "datagrip"
-                    | "clion"
-                    | "rubymine"
-                    | "rider"
-                    | "androidstudio"
-                    | "telegram"
-                    | "discord"
-                    | "spotify"
-                    | "libreoffice"
-                    | "onlyoffice"
-                    | "obsidian"
-                    | "postman"
-                    | "dbeaver"
-                    | "obs"
-                    | "blender"
-                    | "inkscape"
-                    | "gimp"
-                    | "krita"
-                    | "vlc"
-                    | "steam"
-                    | "idea"
-                    | "zoom"
-                    | "figma"
-                    | "edge"
-            )
-        })
+        || crate::monitor::app_identity(&name)
+            .or_else(|| crate::monitor::app_identity(p.exe()?.to_str()?))
+            .is_some_and(|(_, icon)| {
+                crate::monitor::is_browser_icon(icon)
+                    || matches!(
+                        icon,
+                        "thunderbird"
+                            | "signal"
+                            | "teams"
+                            | "slack"
+                            | "code"
+                            | "codium"
+                            | "cursor"
+                            | "zed"
+                            | "sublime"
+                            | "pycharm"
+                            | "goland"
+                            | "rustrover"
+                            | "webstorm"
+                            | "phpstorm"
+                            | "datagrip"
+                            | "clion"
+                            | "rubymine"
+                            | "rider"
+                            | "androidstudio"
+                            | "telegram"
+                            | "discord"
+                            | "spotify"
+                            | "libreoffice"
+                            | "onlyoffice"
+                            | "obsidian"
+                            | "postman"
+                            | "dbeaver"
+                            | "obs"
+                            | "blender"
+                            | "inkscape"
+                            | "gimp"
+                            | "krita"
+                            | "vlc"
+                            | "steam"
+                            | "idea"
+                            | "zoom"
+                            | "figma"
+                            | "windsurf"
+                            | "antigravity"
+                            | "lapce"
+                            | "kate"
+                            | "atom"
+                            | "netbeans"
+                            | "eclipse"
+                            | "fleet"
+                            | "godot"
+                            | "gamemaker"
+                            | "unity"
+                            | "unreal"
+                            | "kdenlive"
+                            | "shotcut"
+                            | "handbrake"
+                    )
+            })
     {
         Kind::App
     } else {
@@ -135,11 +146,11 @@ pub fn process_action(key: ProcessKey, action: ProcessAction) -> Result<()> {
             .without_tasks(),
     );
     let Some(p) = sys.process(pid) else {
-        anyhow::bail!("Процесс уже завершён")
+        anyhow::bail!(tr::already_exited())
     };
     ensure!(
         p.start_time() == key.started && !protected(p),
-        "Владелец или идентификатор процесса изменился либо процесс защищён"
+        tr::process_identity_changed()
     );
     let signal = match action {
         ProcessAction::Suspend => Signal::Stop,
@@ -148,10 +159,7 @@ pub fn process_action(key: ProcessKey, action: ProcessAction) -> Result<()> {
     };
     let mut held = PAUSED.lock().unwrap_or_else(|e| e.into_inner());
     super::check_action(action)?;
-    ensure!(
-        p.kill_with(signal) == Some(true),
-        "Не удалось отправить сигнал. Проверьте права пользователя"
-    );
+    ensure!(p.kill_with(signal) == Some(true), tr::signal_failed());
     if action == ProcessAction::Suspend {
         held.insert(key);
     } else if held.remove(&key) && action == ProcessAction::Terminate {

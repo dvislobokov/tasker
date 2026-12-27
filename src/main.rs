@@ -5,12 +5,18 @@ mod ui;
 
 fn main() -> anyhow::Result<()> {
     // Let packaging checks exercise the binary without opening a desktop session.
-    if std::env::args_os()
-        .nth(1)
-        .is_some_and(|arg| arg == "--version" || arg == "-V")
-    {
-        println!("Tasker {}", env!("CARGO_PKG_VERSION"));
-        return Ok(());
+    let mut args = std::env::args_os().skip(1);
+    while let Some(arg) = args.next() {
+        if arg == "--language" {
+            let tag = args.next().unwrap_or_default();
+            tasker::i18n::select(&tag.to_string_lossy());
+        } else if arg == "--version" || arg == "-V" {
+            println!("Tasker {}", env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        } else if arg == "--print-language" {
+            println!("{}", tasker::i18n::current().code());
+            return Ok(());
+        }
     }
     #[cfg(feature = "desktop")]
     ui::run()?;

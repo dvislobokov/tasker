@@ -1,4 +1,5 @@
 //! Only send plain data across the GPUI boundary. Blocking OS calls never run in render().
+use crate::i18n::text as tr;
 use crate::{data::*, monitor::Monitor, platform, prefs::Preferences};
 use async_channel::{Receiver, Sender};
 use std::path::PathBuf;
@@ -71,9 +72,9 @@ impl Workers {
                     Action::Process(key, action) => {
                         let result = platform::process_action(key, action).map(|_| {
                             match action {
-                                ProcessAction::Terminate => "Запрос на завершение отправлен",
-                                ProcessAction::Suspend => "Процесс приостановлен",
-                                ProcessAction::Resume => "Процесс возобновлён",
+                                ProcessAction::Terminate => tr::end_requested(),
+                                ProcessAction::Suspend => tr::process_suspended(),
+                                ProcessAction::Resume => tr::process_resumed(),
                             }
                             .to_owned()
                         });
@@ -81,20 +82,19 @@ impl Workers {
                         Update::Done(result.map_err(message))
                     }
                     Action::Launch(path) => {
-                        let result = platform::launch(&path)
-                            .map(|pid| format!("Программа запущена · PID {pid}"));
+                        let result = platform::launch(&path).map(tr::launched);
                         let _ = refresh.send(Sampling::Refresh);
                         Update::Done(result.map_err(message))
                     }
                     Action::Service(name, action) => {
                         let result = platform::service_action(&name, action)
-                            .map(|_| "Команда службе отправлена".to_owned());
+                            .map(|_| tr::service_command_sent().to_owned());
                         let _ = send.send_blocking(Update::Done(result.map_err(message)));
                         Update::Services(fetch_services())
                     }
                     Action::SetStartup(item, enabled) => {
                         let result = platform::set_startup(&item, enabled)
-                            .map(|_| "Параметры автозагрузки изменены".to_owned());
+                            .map(|_| tr::startup_updated().to_owned());
                         let _ = send.send_blocking(Update::Done(result.map_err(message)));
                         Update::Startup(fetch_startup())
                     }
@@ -104,7 +104,7 @@ impl Workers {
                     },
                     Action::Export(path, text) => Update::Done(
                         crate::prefs::write_atomic(&path, text.as_bytes())
-                            .map(|_| "Журнал сохранён".into())
+                            .map(|_| tr::log_saved().into())
                             .map_err(message),
                     ),
                 };

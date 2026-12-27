@@ -1,4 +1,5 @@
 use crate::data::Startup;
+use crate::i18n::text as tr;
 use anyhow::{Context, Result, ensure};
 use winreg::{RegKey, RegValue, enums::*};
 
@@ -42,13 +43,12 @@ fn title(value_name: &str, command: &str) -> String {
             .map_or(command, |end| &command[..end + 4])
     };
     let file = path.rsplit(['\\', '/']).next().unwrap_or_default();
-    if let Some((name, _)) = crate::monitor::app_identity(file) {
+    if let Some((name, _)) = crate::monitor::app_identity(path) {
         return name.to_owned();
     }
     match file.to_ascii_lowercase().as_str() {
-        "browser.exe" if path.to_lowercase().contains("yandex") => "Яндекс Браузер".into(),
-        "securityhealthsystray.exe" => "Безопасность Windows".into(),
-        "onedrivesetup.exe" => "Установка OneDrive".into(),
+        "securityhealthsystray.exe" => tr::windows_security().into(),
+        "onedrivesetup.exe" => tr::install_onedrive().into(),
         _ => value_name.to_owned(),
     }
 }
@@ -56,13 +56,13 @@ fn title(value_name: &str, command: &str) -> String {
 pub fn startup() -> Result<Vec<Startup>> {
     let mut list = Vec::new();
     for (root, flags, group, source) in [
-        (HKEY_CURRENT_USER, 0, "Run", "Пользователь"),
-        (HKEY_LOCAL_MACHINE, KEY_WOW64_64KEY, "Run", "Компьютер"),
+        (HKEY_CURRENT_USER, 0, "Run", tr::user()),
+        (HKEY_LOCAL_MACHINE, KEY_WOW64_64KEY, "Run", tr::computer()),
         (
             HKEY_LOCAL_MACHINE,
             KEY_WOW64_32KEY,
             "Run32",
-            "Компьютер · 32 бит",
+            tr::computer_32(),
         ),
     ] {
         let hive = RegKey::predef(root);
@@ -113,9 +113,9 @@ pub fn startup() -> Result<Vec<Startup>> {
                     .to_string_lossy()
                     .into_owned(),
                 source: if personal {
-                    "Папка пользователя"
+                    tr::user_folder()
                 } else {
-                    "Общая папка"
+                    tr::shared_folder()
                 }
                 .into(),
                 key: format!("StartupFolder/{file}"),
@@ -131,13 +131,13 @@ pub fn startup() -> Result<Vec<Startup>> {
 pub fn set_startup(item: &Startup, on: bool) -> Result<()> {
     ensure!(
         item.editable && startup()?.contains(item),
-        "Запись автозагрузки изменилась или защищена. Обновите список"
+        tr::startup_changed_refresh()
     );
-    let (group, name) = item
-        .key
-        .split_once('/')
-        .context("Неверная запись автозагрузки")?;
-    ensure!(matches!(group, "Run" | "StartupFolder"), "Запись защищена");
+    let (group, name) = item.key.split_once('/').context(tr::invalid_startup())?;
+    ensure!(
+        matches!(group, "Run" | "StartupFolder"),
+        tr::entry_protected()
+    );
     let (key, _) =
         RegKey::predef(HKEY_CURRENT_USER).create_subkey(format!(r"{APPROVED}\{group}"))?;
     let mut bytes = vec![0u8; 12];
@@ -172,7 +172,7 @@ mod tests {
         assert_eq!(title("My app", r#"C:\Apps\new-tool.exe -x"#), "My app");
         assert_eq!(
             title("GoogleChromeAutoLaunch_456", r#""C:\Yandex\browser.exe""#),
-            "Яндекс Браузер"
+            tr::yandex_browser()
         );
     }
     #[test]

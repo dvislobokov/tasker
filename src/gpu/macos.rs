@@ -1,5 +1,6 @@
 //! Read optional accelerator statistics without starting ioreg on each refresh.
 use crate::data::{Gpu, GpuId};
+use crate::i18n::text as tr;
 use core_foundation::{
     base::{CFAllocatorRef, CFType, CFTypeRef, TCFType},
     data::CFData,
@@ -116,8 +117,8 @@ impl Sampler {
                 let percent = |name| number(&stats, name).filter(|n| *n <= 100).map(|n| n as f32);
                 gpu.busy = percent("Device Utilization %").or_else(|| percent("GPU Activity(%)"));
                 for (key, label) in [
-                    ("Renderer Utilization %", "Рендеринг"),
-                    ("Tiler Utilization %", "Тайлер"),
+                    ("Renderer Utilization %", tr::rendering()),
+                    ("Tiler Utilization %", tr::tiler()),
                 ] {
                     if let Some(load) = percent(key) {
                         gpu.engines.push((label.to_owned(), load));

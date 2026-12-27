@@ -80,7 +80,7 @@ impl Tasker {
                         .pl(px(12.))
                         .pr(px(2.))
                         .justify_between()
-                        .child(hint("Закреплено"))
+                        .child(hint(tr::pinned()))
                         .child(self.click(
                             "add-pin",
                             button("plus", "", Tone::Plain).size(px(28.)),
@@ -104,7 +104,7 @@ impl Tasker {
                             .gap(px(10.))
                             .hover(|d| d.bg(rgb(HOVER)))
                             .child(icon("pin", 16., MUTED))
-                            .child(label("Закрепить процесс", 13., MUTED)),
+                            .child(label(tr::pin_process(), 13., MUTED)),
                         Cmd::Modal(Modal::Pins),
                         cx,
                     ),
@@ -121,8 +121,15 @@ impl Tasker {
                     .file_name()
                     .and_then(|v| v.to_str())
                     .unwrap_or(id);
-                let name =
-                    found.map_or_else(|| tasker::monitor::display_name(binary), |p| p.name.clone());
+                let name = found.map_or_else(
+                    || {
+                        tasker::monitor::app_identity(id).map_or_else(
+                            || tasker::monitor::display_name(binary),
+                            |(name, _)| name.to_owned(),
+                        )
+                    },
+                    |p| p.name.clone(),
+                );
                 let el = row()
                     .h(px(36.))
                     .flex_shrink_0()
@@ -130,9 +137,7 @@ impl Tasker {
                     .rounded(px(7.))
                     .px(px(10.))
                     .hover(|d| d.bg(rgb(HOVER)))
-                    .child(
-                        found.map_or_else(|| app_icon(binary, 18.), |p| self.process_icon(p, 18.)),
-                    )
+                    .child(found.map_or_else(|| app_icon(id, 18.), |p| self.process_icon(p, 18.)))
                     .child(label(name, 13., if found.is_some() { INK } else { MUTED }).flex_1())
                     .child(
                         hint(found.map_or_else(
@@ -154,8 +159,8 @@ impl Tasker {
             rail = rail.child(spacer());
         }
         for (id, glyph, title, modal) in [
-            ("keys", "keyboard", "Сочетания клавиш", Modal::Shortcuts),
-            ("config", "settings", "Настройки", Modal::Settings),
+            ("keys", "keyboard", tr::shortcuts(), Modal::Shortcuts),
+            ("config", "settings", tr::settings(), Modal::Settings),
         ] {
             let el = row()
                 .h(px(36.))
@@ -167,7 +172,13 @@ impl Tasker {
                 .when(mini, |d| d.justify_center())
                 .when(!mini, |d| d.px(px(12.)))
                 .child(icon(glyph, 18., SECOND))
-                .when(!mini, |d| d.child(label(title, 14., SECOND)));
+                .when(!mini, |d| {
+                    d.child(label(
+                        title,
+                        if self.layout.rail < 224. { 13. } else { 14. },
+                        SECOND,
+                    ))
+                });
             rail = rail.child(self.click(id, el, Cmd::Modal(modal), cx));
         }
         let host = &self.sample.host;
@@ -305,11 +316,7 @@ impl Tasker {
             Page::Processes => (
                 button(
                     "plus",
-                    if width < 730. {
-                        ""
-                    } else {
-                        "Запустить"
-                    },
+                    if width < 730. { "" } else { tr::start() },
                     Tone::Primary,
                 ),
                 Cmd::Modal(Modal::Launch),
@@ -317,7 +324,7 @@ impl Tasker {
             Page::Journal => (
                 button(
                     "download",
-                    if compact { "" } else { "Экспорт" },
+                    if compact { "" } else { tr::export() },
                     Tone::Normal,
                 ),
                 Cmd::Export,
@@ -338,11 +345,11 @@ impl Tasker {
             return self.selection_bar(process, cx);
         }
         let text = if self.paused {
-            "Обновление на паузе".into()
+            tr::updates_paused().into()
         } else if self.prefs.interval == 1 {
-            "Обновление каждую секунду".into()
+            tr::every_second().into()
         } else {
-            format!("Обновление каждые {} с", self.prefs.interval)
+            tr::every_seconds(self.prefs.interval)
         };
         row()
             .h(px(40.))
@@ -367,17 +374,14 @@ impl Tasker {
                 ),
             )
             .child(vline(13.))
-            .child(hint(format!(
-                "Время работы {}",
-                duration(self.sample.host.uptime)
-            )))
+            .child(hint(tr::uptime_value(duration(self.sample.host.uptime))))
             .child(spacer())
             .child(hint(if self.busy {
-                "Выполняется…"
+                tr::working()
             } else if self.ready {
-                "Локальная система"
+                tr::local_system()
             } else {
-                "Подключение…"
+                tr::connecting()
             }))
     }
 

@@ -20,6 +20,7 @@ fn xdg_user_override() {
     let status = Command::new(env::current_exe().unwrap())
         .args(["--exact", "xdg_user_override", "--nocapture"])
         .env(FIXTURE, &root)
+        .env("LANGUAGE", "ru_RU.UTF-8")
         .env("HOME", &root)
         .env("XDG_CONFIG_HOME", root.join("user"))
         .env("XDG_CONFIG_DIRS", root.join("system"))

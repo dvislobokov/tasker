@@ -1,4 +1,5 @@
 use super::{output, protect_service};
+use crate::i18n::text as tr;
 use crate::{data::*, prefs::write_atomic};
 use anyhow::{Context, Result, ensure};
 use serde_json::Value;
@@ -95,7 +96,7 @@ pub fn service_action(name: &str, action: ServiceAction) -> Result<()> {
         name.ends_with(".service")
             && !protect_service(name)
             && !name.contains(['*', '?', '[', '/']),
-        "Нельзя изменить эту службу"
+        tr::cannot_modify_service()
     );
     let verb = match action {
         ServiceAction::Start => "start",
@@ -163,7 +164,7 @@ pub fn events(service: Option<&Service>) -> Result<Vec<Event>> {
 fn config() -> Result<PathBuf> {
     crate::prefs::config_dir()
         .and_then(|p| p.parent().map(|d| d.join("autostart")))
-        .context("Не найдена папка автозагрузки")
+        .context(tr::startup_dir_missing())
 }
 
 fn desktop_fields(text: &str) -> HashMap<&str, &str> {
@@ -176,6 +177,7 @@ fn desktop_fields(text: &str) -> HashMap<&str, &str> {
 }
 pub fn startup() -> Result<Vec<Startup>> {
     let user = config()?;
+    let localized_name = format!("Name[{}]", crate::i18n::current().code());
     let system = std::env::var_os("XDG_CONFIG_DIRS")
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| "/etc/xdg".into());
@@ -206,10 +208,10 @@ pub fn startup() -> Result<Vec<Startup>> {
                 continue;
             }
             let name = fields
-                .get("Name[ru]")
+                .get(localized_name.as_str())
                 .or_else(|| fields.get("Name"))
                 .copied()
-                .unwrap_or("Приложение")
+                .unwrap_or(tr::application())
                 .to_string();
             let command = fields.get("Exec").copied().unwrap_or_default().to_owned();
             let enabled = fields.get("Hidden") != Some(&"true")
@@ -218,9 +220,9 @@ pub fn startup() -> Result<Vec<Startup>> {
             items.push(Startup {
                 name,
                 source: if dir == user {
-                    "Пользователь"
+                    tr::user()
                 } else {
-                    "Система"
+                    tr::system()
                 }
                 .into(),
                 key: path.to_string_lossy().to_string(),
@@ -257,16 +259,13 @@ fn toggle_desktop(text: &str, enabled: bool) -> String {
 pub fn set_startup(item: &Startup, on: bool) -> Result<()> {
     ensure!(
         item.editable && startup()?.contains(item),
-        "Элемент автозагрузки изменился или защищён"
+        tr::startup_changed()
     );
     let dir = config()?;
     std::fs::create_dir_all(&dir)?;
     let source = PathBuf::from(&item.key);
-    let dest = dir.join(source.file_name().context("Нет имени файла")?);
-    ensure!(
-        source == dest || !dest.exists(),
-        "Уже есть пользовательская запись"
-    );
+    let dest = dir.join(source.file_name().context(tr::no_filename())?);
+    ensure!(source == dest || !dest.exists(), tr::user_entry_exists());
     let text = std::fs::read_to_string(source)?;
     write_atomic(&dest, toggle_desktop(&text, on).as_bytes())
 }

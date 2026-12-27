@@ -1,4 +1,5 @@
 use crate::data::{Drive, DriveHealth, IoRates};
+use crate::i18n::text as tr;
 use crate::platform::pdh::{Counter, Query};
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -106,7 +107,7 @@ impl Activity {
     fn drive(self, number: u32, volumes: &[Drive], metadata: &[Metadata]) -> Drive {
         let mut drive = Drive {
             id: u64::from(number),
-            label: format!("Диск {number}"),
+            label: tr::disk_number(number),
             rates: self
                 .read
                 .zip(self.write)

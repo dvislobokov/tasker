@@ -1,5 +1,6 @@
 use super::wide;
 use crate::data::{Event, Level, Service};
+use crate::i18n::text as tr;
 use anyhow::{Result, bail};
 use chrono::DateTime;
 use std::collections::HashMap;
@@ -108,7 +109,7 @@ fn read_event(handle: &Evt, publishers: &mut HashMap<String, Option<Evt>>) -> Op
             .filter_map(|n| n.text())
             .collect::<Vec<_>>()
             .join(" · ");
-        format!("Событие {id}  {data}")
+        tr::event_description(id, data)
     });
     Some(Event {
         source,
@@ -125,7 +126,7 @@ fn literal(s: &str) -> Result<String> {
     } else if !s.contains('"') {
         Ok(format!("\"{s}\""))
     } else {
-        bail!("Недопустимое имя для фильтра журнала")
+        bail!(tr::invalid_log_filter())
     }
 }
 

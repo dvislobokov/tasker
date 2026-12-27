@@ -1,5 +1,6 @@
 use super::wide;
 use crate::data::{Service, ServiceAction, ServiceState};
+use crate::i18n::text as tr;
 use crate::platform::protect_service;
 use anyhow::{Context, Result, bail, ensure};
 use std::io;
@@ -149,7 +150,7 @@ pub fn services() -> Result<Vec<Service>> {
 pub fn service_action(name: &str, action: ServiceAction) -> Result<()> {
     ensure!(
         !protect_service(name) && !name.contains('\0'),
-        "Изменение системной службы запрещено"
+        tr::system_service_denied()
     );
     let sc = Sc::new(unsafe { OpenSCManagerW(null(), null(), SC_MANAGER_CONNECT) })?;
     let access = match action {
@@ -160,7 +161,7 @@ pub fn service_action(name: &str, action: ServiceAction) -> Result<()> {
     };
     let s = sc
         .service(name, access)
-        .context("Не удалось открыть службу. Могут требоваться права администратора")?;
+        .context(tr::service_open_failed())?;
     let check = |ok: i32| -> Result<()> {
         if ok == 0 {
             Err(io::Error::last_os_error().into())
@@ -196,7 +197,7 @@ pub fn service_action(name: &str, action: ServiceAction) -> Result<()> {
                 let start = Instant::now();
                 while status.dwCurrentState != SERVICE_STOPPED {
                     if start.elapsed() > Duration::from_secs(30) {
-                        bail!("Служба не остановилась за 30 с. Проверьте её состояние");
+                        bail!(tr::stop_timeout());
                     }
                     std::thread::sleep(Duration::from_millis(200));
                     check(QueryServiceStatus(s.0, &mut status))?;

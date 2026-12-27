@@ -12,6 +12,7 @@ pub use startup::{set_startup, startup};
 
 use super::{ProcessFacts, critical_name};
 use crate::data::{Kind, ProcessAction, ProcessKey};
+use crate::i18n::text as tr;
 use anyhow::{Context, Result, ensure};
 use std::collections::{HashMap, HashSet};
 use std::io;
@@ -151,7 +152,7 @@ pub fn kind(p: &sysinfo::Process, owner: &str, facts: &ProcessFacts) -> Kind {
 fn checked_process(key: ProcessKey, action: ProcessAction) -> Result<Handle> {
     ensure!(
         key.pid > 4 && key.pid != std::process::id() && key.started != 0,
-        "Этот процесс защищён"
+        tr::process_protected()
     );
     let access = PROCESS_QUERY_LIMITED_INFORMATION
         | if action == ProcessAction::Terminate {
@@ -160,12 +161,12 @@ fn checked_process(key: ProcessKey, action: ProcessAction) -> Result<Handle> {
             0
         };
     unsafe {
-        let handle = Handle::new(OpenProcess(access, 0, key.pid))
-            .context("Нет доступа к процессу или он завершён")?;
+        let handle =
+            Handle::new(OpenProcess(access, 0, key.pid)).context(tr::process_inaccessible())?;
         let mut critical = 0;
         ensure!(
             IsProcessCritical(handle.0, &mut critical) != 0 && critical == 0,
-            "Нельзя изменить критический процесс"
+            tr::critical_process()
         );
         let (mut created, mut exit, mut kernel, mut user) = (
             FILETIME::default(),
@@ -180,18 +181,18 @@ fn checked_process(key: ProcessKey, action: ProcessAction) -> Result<Handle> {
         ensure!(
             ticks == key.started
                 || ticks / 10_000_000 == key.started.saturating_add(11_644_473_600),
-            "Процесс уже завершён или PID изменился"
+            tr::stale_pid()
         );
         let mut path = vec![0u16; 32768];
         let mut len = path.len() as u32;
         ensure!(
             QueryFullProcessImageNameW(handle.0, 0, path.as_mut_ptr(), &mut len) != 0,
-            "Не удалось проверить имя процесса"
+            tr::process_name_failed()
         );
         let path = String::from_utf16_lossy(&path[..len as usize]);
         ensure!(
             !critical_name(path.rsplit('\\').next().unwrap_or("")),
-            "Системный процесс защищён"
+            tr::protected_system_process()
         );
         Ok(handle)
     }
@@ -209,13 +210,10 @@ pub fn process_action(key: ProcessKey, action: ProcessAction) -> Result<()> {
             paused.remove(&key);
         }
         ProcessAction::Resume => {
-            ensure!(
-                paused.remove(&key).is_some(),
-                "Процесс не приостановлен в Tasker"
-            );
+            ensure!(paused.remove(&key).is_some(), tr::not_suspended());
         }
         ProcessAction::Suspend => {
-            ensure!(!paused.contains_key(&key), "Процесс уже приостановлен");
+            ensure!(!paused.contains_key(&key), tr::already_suspended());
             let mut held = Vec::new();
             unsafe {
                 let snapshot = Handle::new(CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0))?;
@@ -235,7 +233,7 @@ pub fn process_action(key: ProcessKey, action: ProcessAction) -> Result<()> {
                         ))?;
                         ensure!(
                             GetProcessIdOfThread(t.0) == key.pid,
-                            "Владелец потока изменился"
+                            tr::thread_owner_changed()
                         );
                         if SuspendThread(t.0) == u32::MAX {
                             return Err(io::Error::last_os_error().into());
@@ -245,7 +243,7 @@ pub fn process_action(key: ProcessKey, action: ProcessAction) -> Result<()> {
                     ok = Thread32Next(snapshot.0, &mut entry);
                 }
             }
-            ensure!(!held.is_empty(), "Нет доступных потоков");
+            ensure!(!held.is_empty(), tr::no_threads());
             paused.insert(key, held);
         }
     }

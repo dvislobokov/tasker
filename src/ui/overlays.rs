@@ -6,24 +6,24 @@ impl Tasker {
         let mut title = "";
         match popup {
             Popup::ProcessView => {
-                title = "Отображение процессов";
+                title = tr::process_display();
                 let active = self.prefs.process_view;
                 for (text, view) in [
-                    ("По приложениям", ProcessView::Applications),
-                    ("Дерево по PID", ProcessView::Tree),
-                    ("Плоский список", ProcessView::Flat),
+                    (tr::by_application(), ProcessView::Applications),
+                    (tr::pid_tree(), ProcessView::Tree),
+                    (tr::flat_list(), ProcessView::Flat),
                 ] {
                     entries.push((text, "", Some(active == view), Cmd::View(view)));
                 }
                 if active != ProcessView::Flat {
                     entries.push((
-                        "Развернуть всё",
+                        tr::expand_all(),
                         "chevron-down",
                         None,
                         Cmd::ExpandBranches(true),
                     ));
                     entries.push((
-                        "Свернуть всё",
+                        tr::collapse_all(),
                         "chevron-up",
                         None,
                         Cmd::ExpandBranches(false),
@@ -31,17 +31,17 @@ impl Tasker {
                 }
             }
             Popup::Filters => {
-                title = "Владелец и состояние";
+                title = tr::owner_state();
                 entries.push((
-                    self.owner_filter.as_deref().unwrap_or("Все пользователи"),
+                    self.owner_filter.as_deref().unwrap_or(tr::all_users()),
                     "chevrons-up-down",
                     None,
                     Cmd::Menu(Popup::Owners),
                 ));
                 for (text, state) in [
-                    ("Все состояния", None),
-                    ("Выполняются", Some(false)),
-                    ("Приостановлены", Some(true)),
+                    (tr::all_states(), None),
+                    (tr::running_filter(), Some(false)),
+                    (tr::suspended(), Some(true)),
                 ] {
                     entries.push((
                         text,
@@ -50,18 +50,22 @@ impl Tasker {
                         Cmd::ByState(state),
                     ));
                 }
-                for (i, name) in ["ЦП от 1 %", "Память от 100 МБ", "С сетевыми соединениями"]
-                    .iter()
-                    .enumerate()
+                for (i, name) in [
+                    tr::cpu_filter(),
+                    tr::memory_filter(),
+                    tr::with_connections(),
+                ]
+                .iter()
+                .enumerate()
                 {
                     entries.push((name, "", Some(self.filters[i]), Cmd::Filter(i)));
                 }
-                entries.push(("Сбросить фильтры", "rotate-ccw", None, Cmd::ResetFilters));
+                entries.push((tr::clear_filters(), "rotate-ccw", None, Cmd::ResetFilters));
             }
             Popup::Owners => {
-                title = "Владелец";
+                title = tr::owner();
                 entries.push((
-                    "Все пользователи",
+                    tr::all_users(),
                     "",
                     Some(self.owner_filter.is_none()),
                     Cmd::ByOwner(None),
@@ -75,7 +79,7 @@ impl Tasker {
                 for owner in owners {
                     entries.push((
                         if owner == "—" {
-                            "Неизвестный владелец"
+                            tr::unknown_owner()
                         } else {
                             owner
                         },
@@ -86,9 +90,9 @@ impl Tasker {
                 }
             }
             Popup::Columns => {
-                title = "Вид таблицы";
+                title = tr::table_view();
                 entries.push((
-                    "Плоский список",
+                    tr::flat_list(),
                     "",
                     Some(self.prefs.process_view == ProcessView::Flat),
                     Cmd::View(if self.prefs.process_view == ProcessView::Flat {
@@ -108,19 +112,22 @@ impl Tasker {
                         Cmd::Column(i),
                     ));
                 }
-                entries.push(("Показать все", "columns-3", None, Cmd::ResetColumns));
+                entries.push((tr::show_all(), "columns-3", None, Cmd::ResetColumns));
             }
             Popup::Interval => {
-                title = "Интервал обновления";
-                for (i, text) in [(1, "1 секунда"), (2, "2 секунды"), (5, "5 секунд")]
-                {
+                title = tr::update_interval();
+                for (i, text) in [
+                    (1, tr::one_second()),
+                    (2, tr::two_seconds()),
+                    (5, tr::five_seconds()),
+                ] {
                     entries.push((text, "", Some(self.prefs.interval == i), Cmd::Interval(i)));
                 }
                 entries.push((
                     if self.paused {
-                        "Продолжить"
+                        tr::continue_updates()
                     } else {
-                        "Приостановить"
+                        tr::suspend()
                     },
                     if self.paused { "play" } else { "pause" },
                     None,
@@ -129,10 +136,10 @@ impl Tasker {
             }
             Popup::Level => {
                 for (name, level) in [
-                    ("Все уровни", None),
-                    ("Ошибки", Some(Level::Error)),
-                    ("Предупреждения", Some(Level::Warn)),
-                    ("Сведения", Some(Level::Info)),
+                    (tr::all_levels(), None),
+                    (tr::errors(), Some(Level::Error)),
+                    (tr::warnings(), Some(Level::Warn)),
+                    (tr::details(), Some(Level::Info)),
                 ] {
                     entries.push((name, "", Some(self.log_level == level), Cmd::Level(level)));
                 }
@@ -144,7 +151,7 @@ impl Tasker {
                 title = &p.name;
                 if self.branch(key).is_some_and(tree::Branch::folded) {
                     entries.push((
-                        "Развернуть группу",
+                        tr::expand_group(),
                         "chevron-down",
                         None,
                         Cmd::ToggleBranch(key),
@@ -152,11 +159,7 @@ impl Tasker {
                     if self.prefs.process_view == ProcessView::Applications {
                         let pinned = self.prefs.pins.contains(&p.pin_id());
                         entries.push((
-                            if pinned {
-                                "Открепить"
-                            } else {
-                                "Закрепить"
-                            },
+                            if pinned { tr::unpin() } else { tr::pin() },
                             if pinned { "pin-off" } else { "pin" },
                             None,
                             Cmd::Pin(key),
@@ -164,31 +167,17 @@ impl Tasker {
                     }
                     return (title, entries);
                 }
-                entries.push(("Сведения", "info", None, Cmd::Modal(Modal::Process(key))));
-                entries.push((
-                    "Производительность",
-                    "activity",
-                    None,
-                    Cmd::Compare(Some(key)),
-                ));
-                entries.push(("Сетевые соединения", "network", None, Cmd::Sockets(key)));
+                entries.push((tr::details(), "info", None, Cmd::Modal(Modal::Process(key))));
+                entries.push((tr::performance(), "activity", None, Cmd::Compare(Some(key))));
+                entries.push((tr::connections_title(), "network", None, Cmd::Sockets(key)));
                 let pinned = self.prefs.pins.contains(&p.pin_id());
                 entries.push((
-                    if pinned {
-                        "Открепить"
-                    } else {
-                        "Закрепить"
-                    },
+                    if pinned { tr::unpin() } else { tr::pin() },
                     if pinned { "pin-off" } else { "pin" },
                     None,
                     Cmd::Pin(key),
                 ));
-                entries.push((
-                    "Копировать PID",
-                    "copy",
-                    None,
-                    Cmd::Copy(key.pid.to_string()),
-                ));
+                entries.push((tr::copy_pid(), "copy", None, Cmd::Copy(key.pid.to_string())));
                 if !p.protected {
                     let action = if p.paused {
                         ProcessAction::Resume
@@ -197,9 +186,9 @@ impl Tasker {
                     };
                     entries.push((
                         if p.paused {
-                            "Возобновить"
+                            tr::resume()
                         } else {
-                            "Приостановить"
+                            tr::suspend()
                         },
                         if p.paused { "play" } else { "pause" },
                         None,
@@ -210,7 +199,7 @@ impl Tasker {
                         ))),
                     ));
                     entries.push((
-                        "Завершить",
+                        tr::end_process(),
                         "circle-stop",
                         None,
                         Cmd::Modal(Modal::Confirm(Confirm::Process(
@@ -300,46 +289,36 @@ fn paragraph(text: impl Into<SharedString>) -> Div {
 fn confirmation(action: &Confirm) -> (&'static str, String, &'static str, bool) {
     match action {
         Confirm::Process(key, name, ProcessAction::Terminate) => (
-            "Завершить процесс?",
-            format!(
-                "{name} · PID {}\nНесохранённые данные могут быть потеряны.",
-                key.pid
-            ),
-            "Завершить",
+            tr::confirm_end(),
+            tr::terminate_warning(name, key.pid),
+            tr::end_process(),
             true,
         ),
         Confirm::Process(key, name, ProcessAction::Suspend) => (
-            "Приостановить процесс?",
-            format!(
-                "{name} · PID {}\nПриложение перестанет отвечать до возобновления работы.",
-                key.pid
-            ),
-            "Приостановить",
+            tr::suspend_process(),
+            tr::suspend_warning(name, key.pid),
+            tr::suspend(),
             false,
         ),
         Confirm::Process(key, name, ProcessAction::Resume) => (
-            "Возобновить процесс?",
+            tr::resume_process(),
             format!("{name} · PID {}", key.pid),
-            "Возобновить",
+            tr::resume(),
             false,
         ),
         Confirm::Service(s, action) => {
             let (title, button, danger) = match action {
-                ServiceAction::Start => ("Запустить службу?", "Запустить", false),
-                ServiceAction::Stop => ("Остановить службу?", "Остановить", true),
-                ServiceAction::Restart => ("Перезапустить службу?", "Перезапустить", true),
+                ServiceAction::Start => (tr::start_service(), tr::start(), false),
+                ServiceAction::Stop => (tr::stop_service(), tr::stop(), true),
+                ServiceAction::Restart => (tr::restart_service(), tr::restart(), true),
                 ServiceAction::Automatic(true) => {
-                    ("Включить автозапуск службы?", "Включить", false)
+                    (tr::enable_service_startup(), tr::enable(), false)
                 }
                 ServiceAction::Automatic(false) => {
-                    ("Отключить автозапуск службы?", "Отключить", true)
+                    (tr::disable_service_startup(), tr::disable(), true)
                 }
             };
-            let warning = if danger {
-                "\nЭто может повлиять на работу зависимых приложений."
-            } else {
-                ""
-            };
+            let warning = if danger { tr::service_warning() } else { "" };
             (
                 title,
                 format!("{} · {}{warning}", s.title, s.name),
@@ -349,19 +328,11 @@ fn confirmation(action: &Confirm) -> (&'static str, String, &'static str, bool) 
         }
         Confirm::Startup(item) => {
             let (title, button) = if item.enabled {
-                ("Отключить автозагрузку?", "Отключить")
+                (tr::disable_startup(), tr::disable())
             } else {
-                ("Включить автозагрузку?", "Включить")
+                (tr::enable_startup(), tr::enable())
             };
-            (
-                title,
-                format!(
-                    "{}\nИзменение вступит в силу при следующем входе в систему.",
-                    item.name
-                ),
-                button,
-                item.enabled,
-            )
+            (title, tr::startup_warning(&item.name), button, item.enabled)
         }
     }
 }
@@ -372,7 +343,12 @@ impl Tasker {
             .justify_end()
             .gap(px(8.))
             .mt(px(18.))
-            .child(self.click("cancel", button("", "Отмена", Tone::Normal), Cmd::Close, cx))
+            .child(self.click(
+                "cancel",
+                button("", tr::cancel(), Tone::Normal),
+                Cmd::Close,
+                cx,
+            ))
             .child(self.click(
                 "ok",
                 button("", title, if danger { Tone::Delete } else { Tone::Primary }),
@@ -395,7 +371,7 @@ impl Tasker {
                         .bg(rgb(if active { SELECT } else { RAIL }))
                         .hover(|d| d.bg(rgb(0xe4edff)))
                         .child(label(
-                            format!("{v} с"),
+                            tr::seconds(v),
                             13.,
                             if active { ACCENT } else { SECOND },
                         )),
@@ -408,17 +384,13 @@ impl Tasker {
             row()
                 .justify_between()
                 .h(px(52.))
-                .child(label("Интервал обновления", 14., INK))
+                .child(label(tr::update_interval(), 14., INK))
                 .child(interval),
         );
         for (i, (text, on, cmd)) in [
-            ("Компактные строки", self.prefs.compact, Cmd::Compact),
-            ("Полосы загрузки ЦП", self.prefs.bars, Cmd::Bars),
-            (
-                "Свёрнутая боковая панель",
-                self.prefs.collapsed,
-                Cmd::Collapse,
-            ),
+            (tr::compact_rows(), self.prefs.compact, Cmd::Compact),
+            (tr::cpu_bars(), self.prefs.bars, Cmd::Bars),
+            (tr::compact_sidebar(), self.prefs.collapsed, Cmd::Collapse),
         ]
         .into_iter()
         .enumerate()
@@ -445,7 +417,12 @@ impl Tasker {
                 .child(icon("tasker", 20., ACCENT))
                 .child(hint(concat!("Tasker  ", env!("CARGO_PKG_VERSION"))))
                 .child(spacer())
-                .child(self.click("done", button("", "Готово", Tone::Primary), Cmd::Close, cx)),
+                .child(self.click(
+                    "done",
+                    button("", tr::done(), Tone::Primary),
+                    Cmd::Close,
+                    cx,
+                )),
         )
     }
     fn picker_search(&self) -> Div {
@@ -480,19 +457,19 @@ impl Tasker {
                     .rounded(px(6.))
                     .hover(|d| d.bg(rgb(RAIL)))
                     .child(icon("scroll-text", 18., ACCENT))
-                    .child(label("Все службы", 14., ACCENT)),
+                    .child(label(tr::all_services(), 14., ACCENT)),
                 Cmd::Journal(None),
                 cx,
             ),
         );
         if self.services_busy && self.services.is_empty() {
-            return body.child(hint("Чтение служб…"));
+            return body.child(hint(tr::loading_services()));
         }
         if let Some(err) = &self.services_error {
             return body.child(paragraph(err.clone()));
         }
         if rows.is_empty() {
-            return body.child(hint("Службы не найдены"));
+            return body.child(hint(tr::no_services()));
         }
         let list = uniform_list(
             "source-picker",
@@ -573,7 +550,7 @@ impl Tasker {
             return col()
                 .gap(px(12.))
                 .child(self.picker_search())
-                .child(hint("Приложения не найдены"));
+                .child(hint(tr::no_apps()));
         }
         let list = uniform_list(
             "pin-picker",
@@ -606,7 +583,7 @@ impl Tasker {
     }
     fn process_detail(&self, key: ProcessKey, cx: &mut Context<Self>) -> Div {
         let Some(p) = self.sample.process(key) else {
-            return empty("info", "Процесс завершён", format!("PID {}", key.pid));
+            return empty("info", tr::process_exited(), format!("PID {}", key.pid));
         };
         let path = p.exe.as_ref().map(|v| v.to_string_lossy().to_string());
         let pinned = self.prefs.pins.contains(&p.pin_id());
@@ -622,11 +599,7 @@ impl Tasker {
                         "toggle-pin",
                         button(
                             if pinned { "pin-off" } else { "pin" },
-                            if pinned {
-                                "Открепить"
-                            } else {
-                                "Закрепить"
-                            },
+                            if pinned { tr::unpin() } else { tr::pin() },
                             Tone::Normal,
                         ),
                         Cmd::Pin(key),
@@ -634,10 +607,10 @@ impl Tasker {
                     )),
             )
             .child(info_row("PID", format!("{}", key.pid)))
-            .child(info_row("Пользователь", p.owner.clone()))
-            .child(info_row("Время работы", duration(p.runtime)))
+            .child(info_row(tr::user(), p.owner.clone()))
+            .child(info_row(tr::uptime(), duration(p.runtime)))
             .child(info_row(
-                "ЦП и память",
+                tr::cpu_memory(),
                 format!(
                     "{} %  ·  {}",
                     decimal(p.usage.cpu as f64, 1),
@@ -646,8 +619,8 @@ impl Tasker {
             ));
         if self.sample.measured {
             body = body
-                .child(info_row("Чтение", io_speed(p.usage.disk.read)))
-                .child(info_row("Запись", io_speed(p.usage.disk.write)));
+                .child(info_row(tr::read(), io_speed(p.usage.disk.read)))
+                .child(info_row(tr::write(), io_speed(p.usage.disk.write)));
         }
         for gpu in &self.sample.gpus {
             if let Some(busy) = gpu.process_busy(p.key.pid) {
@@ -655,7 +628,7 @@ impl Tasker {
             }
         }
         if let Some(threads) = p.threads {
-            body = body.child(info_row("Потоки", threads.to_string()));
+            body = body.child(info_row(tr::threads(), threads.to_string()));
         }
         if let Some(parent) = p.parent {
             let name = self
@@ -663,7 +636,7 @@ impl Tasker {
                 .by_pid(parent)
                 .map(|p| format!("{} · PID {parent}", p.name))
                 .unwrap_or_else(|| format!("PID {parent}"));
-            body = body.child(info_row("Родительский процесс", name));
+            body = body.child(info_row(tr::parent_process(), name));
         }
         if let Some(path) = path {
             body = body.child(
@@ -685,13 +658,13 @@ impl Tasker {
                 .mt(px(18.))
                 .child(self.click(
                     "to-chart",
-                    button("activity", "Производительность", Tone::Normal),
+                    button("activity", tr::performance(), Tone::Normal),
                     Cmd::Compare(Some(key)),
                     cx,
                 ))
                 .child(self.click(
                     "to-sockets",
-                    button("network", "Соединения", Tone::Normal),
+                    button("network", tr::connections(), Tone::Normal),
                     Cmd::Sockets(key),
                     cx,
                 )),
@@ -711,12 +684,12 @@ impl Tasker {
                     )),
                 )
             }
-            Modal::Settings => ("Настройки", self.settings(cx)),
-            Modal::Sources => ("Источник событий", self.sources(cx)),
-            Modal::Pins => ("Закрепить процесс", self.pin_chooser(cx)),
-            Modal::Process(key) => ("Сведения о процессе", self.process_detail(key, cx)),
+            Modal::Settings => (tr::settings(), self.settings(cx)),
+            Modal::Sources => (tr::event_source(), self.sources(cx)),
+            Modal::Pins => (tr::pin_process(), self.pin_chooser(cx)),
+            Modal::Process(key) => (tr::process_details(), self.process_detail(key, cx)),
             Modal::Service(service) => (
-                "Сведения о службе",
+                tr::service_details(),
                 col()
                     .gap(px(12.))
                     .child(heading(service.title.clone()))
@@ -735,41 +708,38 @@ impl Tasker {
                     .rounded(px(8.))
                     .child(div().flex_1().h(px(20.)).child(self.program.clone()));
                 (
-                    "Запустить программу",
+                    tr::run_program(),
                     col()
                         .gap(px(10.))
                         .child(row().gap(px(8.)).child(field).child(self.click(
                             "browse",
-                            button("folder-open", "Обзор", Tone::Normal),
+                            button("folder-open", tr::overview(), Tone::Normal),
                             Cmd::Choose,
                             cx,
                         )))
-                        .child(hint("Укажите один исполняемый файл без аргументов."))
-                        .child(self.actions("Запустить", Cmd::Launch, false, cx)),
+                        .child(hint(tr::executable_hint()))
+                        .child(self.actions(tr::start(), Cmd::Launch, false, cx)),
                 )
             }
             Modal::Shortcuts => {
                 let mut body = col();
                 let mac = cfg!(target_os = "macos");
                 for (title, binding) in [
+                    (tr::switch_view(), if mac { "⌥ 1 – 6" } else { "Alt 1 – 6" }),
+                    (tr::search(), if mac { "⌘ K" } else { "Ctrl K" }),
+                    (tr::pause_refresh(), tr::space()),
+                    (tr::refresh(), "F5"),
+                    (tr::select_row(), "↑   ↓"),
+                    (tr::collapse_branch(), "←   →"),
+                    (tr::process_details(), "Enter"),
+                    (tr::process_menu(), "Shift F10"),
+                    (tr::end_with_confirmation(), "Delete"),
                     (
-                        "Перейти к разделу",
-                        if mac { "⌥ 1 – 6" } else { "Alt 1 – 6" },
-                    ),
-                    ("Поиск", if mac { "⌘ K" } else { "Ctrl K" }),
-                    ("Приостановить обновление", "Пробел"),
-                    ("Обновить сейчас", "F5"),
-                    ("Выбор строки", "↑   ↓"),
-                    ("Свернуть или раскрыть ветку", "←   →"),
-                    ("Сведения о процессе", "Enter"),
-                    ("Меню процесса", "Shift F10"),
-                    ("Завершить с подтверждением", "Delete"),
-                    (
-                        "Запустить программу",
+                        tr::run_program(),
                         if mac { "⌘ Enter" } else { "Ctrl Enter" },
                     ),
-                    ("Настройки", if mac { "⌘ ," } else { "Ctrl ," }),
-                    ("Закрыть или снять выделение", "Esc"),
+                    (tr::settings(), if mac { "⌘ ," } else { "Ctrl ," }),
+                    (tr::close_or_deselect(), "Esc"),
                 ] {
                     body = body.child(
                         row()
@@ -779,27 +749,27 @@ impl Tasker {
                             .child(keys(binding)),
                     );
                 }
-                ("Сочетания клавиш", body)
+                (tr::shortcuts(), body)
             }
             Modal::Device => {
                 let h = &self.sample.host;
                 let mut body = col()
-                    .child(info_row("Имя компьютера", h.name.clone()))
-                    .child(info_row("Система", h.os.clone()))
-                    .child(info_row("Процессор", h.cpu_name.clone()))
-                    .child(info_row("Логические ядра", h.cores.to_string()))
-                    .child(info_row("Память", memory(h.total_memory)))
-                    .child(info_row("Время работы", duration(h.uptime)));
+                    .child(info_row(tr::computer_name(), h.name.clone()))
+                    .child(info_row(tr::system(), h.os.clone()))
+                    .child(info_row(tr::processor(), h.cpu_name.clone()))
+                    .child(info_row(tr::logical_cores(), h.cores.to_string()))
+                    .child(info_row(tr::memory(), memory(h.total_memory)))
+                    .child(info_row(tr::uptime(), duration(h.uptime)));
                 for (i, gpu) in self.sample.gpus.iter().enumerate() {
                     body = body.child(info_row(format!("GPU {i}"), gpu.name.clone()));
                 }
                 if let Some((mount, total, available)) = &h.storage {
                     body = body.child(info_row(
-                        format!("Свободно · {mount}"),
-                        format!("{} из {}", memory(*available), memory(*total)),
+                        tr::free_mount(mount),
+                        tr::capacity(memory(*available), memory(*total)),
                     ));
                 }
-                ("Этот компьютер", body)
+                (tr::this_computer(), body)
             }
             Modal::Log(event) => {
                 let full = format!(
@@ -810,7 +780,7 @@ impl Tasker {
                     event.message
                 );
                 (
-                    "Событие",
+                    tr::event(),
                     col()
                         .gap(px(10.))
                         .child(
@@ -833,7 +803,7 @@ impl Tasker {
                         )
                         .child(row().justify_end().child(self.click(
                             "copy-log",
-                            button("copy", "Копировать", Tone::Normal),
+                            button("copy", tr::copy(), Tone::Normal),
                             Cmd::Copy(full),
                             cx,
                         ))),
@@ -841,31 +811,31 @@ impl Tasker {
             }
             Modal::Connection(socket) => {
                 let mut body = col()
-                    .child(info_row("Протокол", socket.protocol))
-                    .child(info_row("Состояние", socket.state))
-                    .child(info_row("Локальный адрес", socket.local.clone()))
+                    .child(info_row(tr::protocol(), socket.protocol))
+                    .child(info_row(tr::status(), socket.state))
+                    .child(info_row(tr::local_address(), socket.local.clone()))
                     .child(info_row(
-                        "Удалённый адрес",
+                        tr::remote_address(),
                         socket.remote.clone().unwrap_or_else(|| "—".into()),
                     ));
                 let mut actions = row().mt(px(16.)).gap(px(8.)).child(self.click(
                     "copy-ip",
-                    button("copy", "Копировать адрес", Tone::Normal),
+                    button("copy", tr::copy_address(), Tone::Normal),
                     Cmd::Copy(socket.remote.unwrap_or(socket.local)),
                     cx,
                 ));
                 if let Some(pid) = socket.pid
                     && let Some(p) = self.sample.by_pid(pid)
                 {
-                    body = body.child(info_row("Процесс", format!("{} · PID {pid}", p.name)));
+                    body = body.child(info_row(tr::process(), format!("{} · PID {pid}", p.name)));
                     actions = actions.child(self.click(
                         "to-owner",
-                        button("arrow-up-right", "К процессу", Tone::Link),
+                        button("arrow-up-right", tr::go_to_process(), Tone::Link),
                         Cmd::ToPid(pid),
                         cx,
                     ));
                 }
-                ("Сетевое соединение", body.child(actions))
+                (tr::connection_details(), body.child(actions))
             }
             Modal::Startup(item) => {
                 let mut body = col()
@@ -885,9 +855,9 @@ impl Tasker {
                         button(
                             "",
                             if item.enabled {
-                                "Отключить"
+                                tr::disable()
                             } else {
-                                "Включить"
+                                tr::enable()
                             },
                             Tone::Normal,
                         ),
@@ -895,9 +865,9 @@ impl Tasker {
                         cx,
                     )));
                 } else {
-                    body = body.child(hint("Эта запись доступна только для чтения."));
+                    body = body.child(hint(tr::read_only()));
                 }
-                ("Автозагрузка", body)
+                (tr::startup(), body)
             }
         };
         let panel = col()

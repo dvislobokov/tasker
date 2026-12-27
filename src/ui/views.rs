@@ -45,20 +45,32 @@ fn service_icon(service: &Service, side: f32) -> Div {
 impl Tasker {
     pub(super) fn services_view(&self, cx: &mut Context<Self>) -> Div {
         let tools = toolbar()
-            .child(self.tabs(&["Все", "Работают", "Остановлены", "Ошибки"], cx))
+            .child(self.tabs(
+                &[
+                    tr::all(),
+                    tr::running_services(),
+                    tr::stopped_filter(),
+                    tr::errors(),
+                ],
+                cx,
+            ))
             .child(spacer())
             .when(self.layout.content > 790., |d| d.child(hint(JOURNAL)));
         let body = col().flex_1().overflow_hidden().child(tools);
         if let Some(err) = &self.services_error {
-            return body.child(empty("circle-alert", "Службы недоступны", err.clone()));
+            return body.child(empty(
+                "circle-alert",
+                tr::services_unavailable(),
+                err.clone(),
+            ));
         }
         if self.rows.is_empty() {
             return body.child(empty(
                 "layers",
                 if self.services_busy {
-                    "Чтение служб…"
+                    tr::loading_services()
                 } else {
-                    "Службы не найдены"
+                    tr::no_services()
                 },
                 "",
             ));
@@ -66,8 +78,8 @@ impl Tasker {
         let compact = self.layout.content < 930.;
         let left = (self.layout.content * 0.43).floor();
         let head = table_header()
-            .child(grow_cell().child("Служба"))
-            .child(cell(if compact { 106. } else { 124. }, false).child("Состояние"))
+            .child(grow_cell().child(tr::service()))
+            .child(cell(if compact { 106. } else { 124. }, false).child(tr::status()))
             .when(!compact, |d| d.child(cell(80., true).child("PID")));
         let list = uniform_list(
             "units",
@@ -183,22 +195,22 @@ impl Tasker {
         if s.protected {
             controls = controls
                 .child(icon("lock", 15., MUTED))
-                .child(hint("Системная служба"));
+                .child(hint(tr::system_service()));
         } else if s.state == ServiceState::Pending {
-            controls = controls.child(hint("Изменение состояния…"));
+            controls = controls.child(hint(tr::updating_state()));
         } else {
             for (action, glyph, text, tone) in if running {
                 vec![
                     (
                         ServiceAction::Restart,
                         "refresh-cw",
-                        "Перезапустить",
+                        tr::restart(),
                         Tone::Normal,
                     ),
-                    (ServiceAction::Stop, "square", "Остановить", Tone::Danger),
+                    (ServiceAction::Stop, "square", tr::stop(), Tone::Danger),
                 ]
             } else {
-                vec![(ServiceAction::Start, "play", "Запустить", Tone::Normal)]
+                vec![(ServiceAction::Start, "play", tr::start(), Tone::Normal)]
             } {
                 let el = button(
                     glyph,
@@ -233,9 +245,9 @@ impl Tasker {
         }
         detail = detail.child(controls);
         let start = if cfg!(target_os = "macos") {
-            "Разрешена в launchd"
+            tr::launchd_enabled()
         } else {
-            "Запуск при загрузке системы"
+            tr::start_at_boot()
         };
         let mut automatic = row()
             .justify_between()
@@ -264,12 +276,12 @@ impl Tasker {
             row()
                 .w_full()
                 .justify_between()
-                .child(label("Журнал службы", 14., INK).font_weight(FontWeight::MEDIUM))
+                .child(label(tr::service_logs(), 14., INK).font_weight(FontWeight::MEDIUM))
                 .child(icon("arrow-up-right", 16., SECOND)),
             Cmd::Journal(Some(s.clone())),
             cx,
         );
-        let level = self.log_level.map_or("Все уровни", Level::label);
+        let level = self.log_level.map_or(tr::all_levels(), Level::label);
         let sub = row()
             .gap(px(10.))
             .justify_between()
@@ -313,7 +325,7 @@ impl Tasker {
     }
     fn event_list(&self, compact: bool, cx: &mut Context<Self>) -> Div {
         if let Some(err) = &self.log_error {
-            return empty("circle-alert", "Журнал недоступен", err.clone());
+            return empty("circle-alert", tr::journal_unavailable(), err.clone());
         }
         let indices = if compact {
             self.events
@@ -329,9 +341,9 @@ impl Tasker {
             return empty(
                 "scroll-text",
                 if self.log_busy {
-                    "Чтение журнала…"
+                    tr::loading_logs()
                 } else {
-                    "Нет событий"
+                    tr::no_events()
                 },
                 "",
             );
@@ -401,7 +413,10 @@ impl Tasker {
     pub(super) fn journal(&self, cx: &mut Context<Self>) -> Div {
         let narrow = self.layout.content < 880.;
         let mut tools = toolbar()
-            .child(self.tabs(&["Все", "Ошибки", "Предупреждения", "Сведения"], cx))
+            .child(self.tabs(
+                &[tr::all(), tr::errors(), tr::warnings(), tr::details()],
+                cx,
+            ))
             .child(spacer());
         if let Some(unit) = &self.log_filter {
             tools = tools.child(
@@ -423,16 +438,16 @@ impl Tasker {
         } else {
             tools = tools.child(self.click(
                 "choose-log-source",
-                button("chevron-down", "Все службы", Tone::Normal).h(px(32.)),
+                button("chevron-down", tr::all_services(), Tone::Normal).h(px(32.)),
                 Cmd::Modal(Modal::Sources),
                 cx,
             ));
         }
         let header = table_header()
-            .child(cell(if narrow { 94. } else { 174. }, false).child("Время"))
-            .child(cell(if narrow { 130. } else { 162. }, false).child("Уровень"))
-            .child(cell((self.layout.content * 0.2).round(), false).child("Источник"))
-            .child(grow_cell().child("Сообщение"));
+            .child(cell(if narrow { 94. } else { 174. }, false).child(tr::time()))
+            .child(cell(if narrow { 130. } else { 162. }, false).child(tr::level()))
+            .child(cell((self.layout.content * 0.2).round(), false).child(tr::source()))
+            .child(grow_cell().child(tr::message()));
         col()
             .flex_1()
             .overflow_hidden()
@@ -447,11 +462,11 @@ impl Tasker {
         let width = self.layout.content;
         let tight = width < 810.;
         let tools = toolbar()
-            .child(self.tabs(&["Все", "Включены", "Отключены"], cx))
+            .child(self.tabs(&[tr::all(), tr::enabled(), tr::disabled()], cx))
             .child(spacer())
             .when(!tight, |d| {
                 d.child(hint(if cfg!(windows) {
-                    "Реестр и папки автозагрузки"
+                    tr::registry_startup()
                 } else if cfg!(target_os = "macos") {
                     "LaunchAgents"
                 } else {
@@ -461,15 +476,15 @@ impl Tasker {
         let name_width = (width * 0.28).round();
         let source_width = (width * 0.19).max(150.).round();
         let header = table_header()
-            .child(cell(name_width, false).child("Приложение"))
-            .child(cell(source_width, false).child("Источник"))
-            .child(grow_cell().child("Команда или путь"))
-            .child(cell(148., true).child("Автозагрузка"));
+            .child(cell(name_width, false).child(tr::application()))
+            .child(cell(source_width, false).child(tr::source()))
+            .child(grow_cell().child(tr::command_path()))
+            .child(cell(148., true).child(tr::startup()));
         let body = col().flex_1().overflow_hidden().child(tools).child(header);
         if let Some(err) = &self.startup_error {
             return body.child(empty(
                 "circle-alert",
-                "Автозагрузка недоступна",
+                tr::startup_unavailable(),
                 err.clone(),
             ));
         }
@@ -477,9 +492,9 @@ impl Tasker {
             return body.child(empty(
                 "rocket",
                 if self.startup_busy {
-                    "Чтение автозагрузки…"
+                    tr::loading_startup()
                 } else {
-                    "Приложения не найдены"
+                    tr::no_apps()
                 },
                 "",
             ));
@@ -492,7 +507,7 @@ impl Tasker {
                     .filter_map(|index| {
                         this.rows.get(index).map(|i| {
                             let s = &this.startups[*i];
-                            let text = if s.enabled { "Вкл." } else { "Выкл." };
+                            let text = if s.enabled { tr::on() } else { tr::off() };
                             let mut control = cell(148., true).gap(px(10.)).child(label(
                                 text,
                                 13.,
@@ -561,11 +576,11 @@ impl Tasker {
             .border_1()
             .border_color(rgb(LINE));
         for (glyph, name, value) in [
-            ("arrow-down-left", "Приём", rx),
-            ("arrow-up-right", "Отправка", tx),
+            ("arrow-down-left", tr::receive(), rx),
+            ("arrow-up-right", tr::send(), tx),
         ] {
             let rate = if self.sample.usage.network.is_some() && self.sample.measured {
-                speed(mbps(value), "Мбит/с")
+                speed(mbps(value), tr::megabits_per_sec())
             } else {
                 "—".into()
             };
@@ -590,7 +605,7 @@ impl Tasker {
                 .child(vline(36.));
         }
         let active = self.sample.interfaces.first();
-        let adapter = active.map_or_else(|| "Нет интерфейсов".into(), |n| n.name.clone());
+        let adapter = active.map_or_else(|| tr::no_interfaces().into(), |n| n.name.clone());
         stats = stats.child(
             col()
                 .flex_1()
@@ -602,16 +617,16 @@ impl Tasker {
             "network-graph",
             button(
                 "activity",
-                if compact { "" } else { "График сети" },
+                if compact { "" } else { tr::network_graph() },
                 Tone::Normal,
             ),
             Cmd::NetworkGraph,
             cx,
         ));
         let names: &[&str] = if self.socket_pid.is_some() {
-            &["Все", "TCP", "UDP"]
+            &[tr::all(), "TCP", "UDP"]
         } else {
-            &["Все", "TCP", "UDP", "Интерфейсы"]
+            &[tr::all(), "TCP", "UDP", tr::interfaces()]
         };
         let mut tools = toolbar().child(self.tabs(names, cx)).child(spacer());
         if let Some(key) = self.socket_pid {
@@ -619,7 +634,7 @@ impl Tasker {
                 .sample
                 .process(key)
                 .map(|p| p.name.clone())
-                .unwrap_or_else(|| "Завершён".into());
+                .unwrap_or_else(|| tr::ended().into());
             tools = tools.child(
                 self.click(
                     "clear-owner",
@@ -636,20 +651,19 @@ impl Tasker {
                 ),
             );
         } else {
-            tools = tools.child(hint("TCP и UDP · IPv4 и IPv6"));
+            tools = tools.child(hint(tr::socket_families()));
         }
         if self.tab == 3 {
             let width = (w * 0.15).round().max(112.);
-            let mut header = table_header().child(grow_cell().child("Интерфейс и IP-адрес"));
-            for name in ["Приём", "Отправка", "Получено", "Отправлено"]
-            {
+            let mut header = table_header().child(grow_cell().child(tr::interface_address()));
+            for name in [tr::receive(), tr::send(), tr::received(), tr::sent()] {
                 header = header.child(cell(width, true).child(name));
             }
             let mut rows = col().id("network-devices").flex_1().overflow_y_scroll();
             for &i in &self.rows {
                 let n = &self.sample.interfaces[i];
                 let address = if n.address.is_empty() {
-                    "Нет IP-адреса"
+                    tr::no_ip()
                 } else {
                     &n.address
                 };
@@ -665,8 +679,8 @@ impl Tasker {
                         ),
                 );
                 for value in [
-                    speed(mbps(n.received), "Мбит/с"),
-                    speed(mbps(n.sent), "Мбит/с"),
+                    speed(mbps(n.received), tr::megabits_per_sec()),
+                    speed(mbps(n.sent), tr::megabits_per_sec()),
                     memory(n.total_received),
                     memory(n.total_sent),
                 ] {
@@ -681,19 +695,19 @@ impl Tasker {
                 .child(tools)
                 .child(header)
                 .when(self.rows.is_empty(), |d| {
-                    d.child(empty("network", "Интерфейсы не найдены", ""))
+                    d.child(empty("network", tr::no_interfaces_found(), ""))
                 })
                 .when(!self.rows.is_empty(), |d| d.child(rows));
         }
         let name = (w * 0.22).round();
         let addr = ((w - name - if compact { 176. } else { 306. }) / 2.).floor();
         let head = table_header()
-            .child(cell(name, false).child("Приложение"))
+            .child(cell(name, false).child(tr::application()))
             .child(cell(78., true).child("PID"))
-            .child(cell(98., false).child("Протокол"))
-            .child(cell(addr, false).child("Локальный адрес"))
-            .child(cell(addr, false).child("Удалённый адрес"))
-            .when(!compact, |d| d.child(grow_cell().child("Состояние")));
+            .child(cell(98., false).child(tr::protocol()))
+            .child(cell(addr, false).child(tr::local_address()))
+            .child(cell(addr, false).child(tr::remote_address()))
+            .when(!compact, |d| d.child(grow_cell().child(tr::status())));
         let body = col()
             .flex_1()
             .overflow_hidden()
@@ -701,10 +715,14 @@ impl Tasker {
             .child(tools)
             .child(head);
         if let Some(err) = &self.sample.socket_error {
-            return body.child(empty("circle-alert", "Соединения недоступны", err.clone()));
+            return body.child(empty(
+                "circle-alert",
+                tr::connections_unavailable(),
+                err.clone(),
+            ));
         }
         if self.rows.is_empty() {
-            return body.child(empty("network", "Нет соединений", ""));
+            return body.child(empty("network", tr::no_connections(), ""));
         }
         let list = uniform_list(
             "sockets",
@@ -743,11 +761,7 @@ impl Tasker {
                                     d.child(
                                         grow_cell()
                                             .gap(px(6.))
-                                            .child(dot(if s.state == "Подключено" {
-                                                OK
-                                            } else {
-                                                0x91a0b7
-                                            }))
+                                            .child(dot(if s.connected { OK } else { 0x91a0b7 }))
                                             .child(label(s.state.clone(), 12., SECOND)),
                                     )
                                 });

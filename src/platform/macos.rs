@@ -3,6 +3,7 @@ use super::{
     output,
 };
 use crate::data::*;
+use crate::i18n::text as tr;
 use anyhow::{Context, Result, ensure};
 use std::collections::{HashSet, VecDeque};
 use std::io::{BufRead, BufReader};
@@ -27,7 +28,7 @@ pub fn services() -> Result<Vec<Service>> {
 }
 
 pub fn service_action(name: &str, action: ServiceAction) -> Result<()> {
-    ensure!(!protected_job(name), "Системная служба защищена");
+    ensure!(!protected_job(name), tr::protected_service());
     let target = format!("{}/{name}", domain());
     match action {
         ServiceAction::Start => launchctl(&["kickstart", &target])?,
@@ -61,12 +62,7 @@ pub fn events(service: Option<&Service>) -> Result<Vec<Event>> {
     }
     let mut child = cmd.stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
     let mut recent = VecDeque::with_capacity(200);
-    let stream = BufReader::new(
-        child
-            .stdout
-            .take()
-            .context("Нет потока системного журнала")?,
-    );
+    let stream = BufReader::new(child.stdout.take().context(tr::no_log_stream())?);
     for line in stream.lines().map_while(Result::ok) {
         if let Some(event) = log_entry(&line) {
             if recent.len() == 200 {
@@ -75,10 +71,7 @@ pub fn events(service: Option<&Service>) -> Result<Vec<Event>> {
             recent.push_back(event);
         }
     }
-    ensure!(
-        child.wait()?.success(),
-        "macOS не предоставила доступ к журналу"
-    );
+    ensure!(child.wait()?.success(), tr::mac_log_denied());
     Ok(recent.into_iter().rev().collect())
 }
 pub fn startup() -> Result<Vec<Startup>> {
@@ -120,7 +113,7 @@ pub fn startup() -> Result<Vec<Startup>> {
 pub fn set_startup(item: &Startup, on: bool) -> Result<()> {
     ensure!(
         item.editable && startup()?.contains(item),
-        "Элемент автозагрузки изменился или защищён"
+        tr::startup_changed()
     );
     service_action(&item.key, ServiceAction::Automatic(on))
 }

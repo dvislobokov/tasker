@@ -6,6 +6,15 @@
   <key>CFBundleDisplayName</key><string>Tasker</string>
   <key>CFBundleIdentifier</key><string>org.tasker.Tasker</string>
   <key>CFBundleExecutable</key><string>Tasker</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key>
+  <array>
+    <string>en</string>
+    <string>ru</string>
+    <string>es</string>
+    <string>it</string>
+    <string>ja</string>
+  </array>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleIconFile</key><string>Tasker.icns</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>
