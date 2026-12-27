@@ -1,7 +1,5 @@
 use super::*;
 
-pub(super) const WRITE_CURVE: u32 = 0x0b947e;
-
 fn health(drive: &Drive) -> Div {
     let color = match drive.health {
         Some(DriveHealth::Healthy) => OK,
@@ -58,8 +56,8 @@ impl Tasker {
                 .gap(px(9.))
                 .px(px(10.))
                 .rounded(px(7.))
-                .when(active, |d| d.bg(rgb(SELECT)))
-                .when(!active, |d| d.hover(|d| d.bg(rgb(RAIL))))
+                .when(active, |d| d.bg(SELECT.rgb()))
+                .when(!active, |d| d.hover(|d| d.bg(RAIL.rgb())))
                 .child(label(name, 12., color).font_weight(FontWeight::MEDIUM))
                 .when_some(drive.filter(|d| d.busy.is_some()), |d, disk| {
                     d.child(label(activity(disk), 12., color))
@@ -77,7 +75,7 @@ impl Tasker {
             (tr::write(), WRITE_CURVE, rates.map(|io| io.write)),
         ] {
             legend = legend
-                .child(div().w(px(16.)).h(px(3.)).rounded_full().bg(rgb(color)))
+                .child(div().w(px(16.)).h(px(3.)).rounded_full().bg(color.rgb()))
                 .child(
                     label(
                         format!(
@@ -130,7 +128,7 @@ impl Tasker {
                 .py(px(8.))
                 .gap(px(7.))
                 .rounded(px(7.))
-                .hover(|d| d.bg(rgb(RAIL)))
+                .hover(|d| d.bg(RAIL.rgb()))
                 .child(
                     row()
                         .gap(px(8.))
@@ -169,7 +167,7 @@ impl Tasker {
                     row()
                         .gap(px(12.))
                         .child(label(tr::read_value(io_speed(io.read)), 12., ACCENT))
-                        .child(label(tr::write_value(io_speed(io.write)), 12., 0x087d69)),
+                        .child(label(tr::write_value(io_speed(io.write)), 12., WRITE_INK)),
                 );
             }
             stats = stats.child(self.click(
@@ -223,7 +221,7 @@ impl Tasker {
                     cx,
                 )),
         );
-        let mut header = row().h(px(32.)).px(px(8.)).rounded(px(6.)).bg(rgb(RAIL));
+        let mut header = row().h(px(32.)).px(px(8.)).rounded(px(6.)).bg(RAIL.rgb());
         for (i, (sort, caption)) in [
             (Sort::Disk, tr::process()),
             (Sort::Read, tr::read()),
@@ -266,8 +264,8 @@ impl Tasker {
                 .h(px(44.))
                 .rounded(px(6.))
                 .px(px(8.))
-                .when(active, |d| d.bg(rgb(SELECT)))
-                .when(!active, |d| d.hover(|d| d.bg(rgb(RAIL))))
+                .when(active, |d| d.bg(SELECT.rgb()))
+                .when(!active, |d| d.hover(|d| d.bg(RAIL.rgb())))
                 .child(self.process_icon(process, 19.))
                 .child(
                     col()
@@ -282,7 +280,7 @@ impl Tasker {
                 );
             for (value, color) in [
                 (process.usage.disk.read, ACCENT),
-                (process.usage.disk.write, 0x087d69),
+                (process.usage.disk.write, WRITE_INK),
             ] {
                 item = item.child(row().w(px(cell_width)).flex_shrink_0().justify_end().child(
                     label(io_speed(value), 13., if value > 0. { color } else { MUTED }),

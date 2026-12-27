@@ -123,7 +123,7 @@ impl Tasker {
             };
             let col = col
                 .gap(px(4.))
-                .hover(|d| d.bg(rgb(HOVER)))
+                .hover(|d| d.bg(HOVER.rgb()))
                 .child(label(
                     sort.title(),
                     12.,
@@ -198,7 +198,7 @@ impl Tasker {
                     self.click(
                         ("branch", key.pid as usize),
                         slot.rounded(px(5.))
-                            .hover(|d| d.bg(rgb(0xdce7fb)))
+                            .hover(|d| d.bg(SELECT_HOVER.rgb()))
                             .child(icon(
                                 if branch.open {
                                     "chevron-down"
@@ -220,7 +220,7 @@ impl Tasker {
                             .size(px(9.))
                             .border_l_1()
                             .border_b_1()
-                            .border_color(rgb(0xcdd6e4))
+                            .border_color(TREE_LINE.rgb())
                             .rounded_bl(px(3.)),
                     ),
                 );
@@ -252,7 +252,7 @@ impl Tasker {
                             .px(px(5.))
                             .h(px(19.))
                             .rounded(px(5.))
-                            .bg(rgb(if on { 0xd7e6ff } else { 0xedf1f7 }))
+                            .bg((if on { BADGE_SELECTED } else { BADGE }).rgb())
                             .child(
                                 label(branch.count.to_string(), 11., muted)
                                     .font_weight(FontWeight::MEDIUM),
@@ -283,7 +283,7 @@ impl Tasker {
                             (width - 98.).clamp(24., 48.),
                             4.,
                             usage.cpu as f64 / 25.,
-                            0x70a1ff,
+                            BAR_FILL,
                         ));
                     }
                     format!("{} %", decimal(usage.cpu as f64, 1))
@@ -349,7 +349,7 @@ impl Tasker {
                 .px(px(self.layout.pad))
                 .gap(px(12.))
                 .border_t_1()
-                .border_color(rgb(LINE))
+                .border_color(LINE.rgb())
                 .child(self.process_label(p).flex_1())
                 .child(hint(tr::group_size(b.count)))
                 .child(self.click(
@@ -366,7 +366,7 @@ impl Tasker {
             .px(px(self.layout.pad))
             .gap(px(8.))
             .border_t_1()
-            .border_color(rgb(LINE))
+            .border_color(LINE.rgb())
             .child(self.process_label(p).flex_1())
             .when(!tight, |d| {
                 d.child(hint(format!("PID {}", p.key.pid))).child(spacer())

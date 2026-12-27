@@ -56,7 +56,7 @@ fn interpolate(points: &[Point<Pixels>], mut emit: impl FnMut(Point<Pixels>)) {
     }
 }
 
-fn plot(window: &mut Window, bounds: Bounds<Pixels>, points: &[Point<Pixels>], color: u32) {
+fn plot(window: &mut Window, bounds: Bounds<Pixels>, points: &[Point<Pixels>], color: Swatch) {
     if points.len() > 1 {
         let mut area = PathBuilder::fill();
         let mut line = PathBuilder::stroke(px(1.8));
@@ -74,22 +74,22 @@ fn plot(window: &mut Window, bounds: Bounds<Pixels>, points: &[Point<Pixels>], c
                 path,
                 linear_gradient(
                     180.,
-                    linear_color_stop(rgba((color << 8) | 0x38), 0.),
-                    linear_color_stop(rgba((color << 8) | 0x07), 1.),
+                    linear_color_stop(color.alpha(0x38), 0.),
+                    linear_color_stop(color.alpha(0x07), 1.),
                 ),
             );
         }
         if let Ok(path) = line.build() {
-            window.paint_path(path, rgb(color));
+            window.paint_path(path, color.rgb());
         }
     }
     if let Some(p) = points.last() {
         window.paint_quad(quad(
             Bounds::new(point(p.x - px(4.), p.y - px(4.)), size(px(8.), px(8.))),
             px(4.),
-            rgb(color),
+            color.rgb(),
             px(2.),
-            rgb(WHITE),
+            SURFACE.rgb(),
             BorderStyle::Solid,
         ));
     }
@@ -132,8 +132,8 @@ impl Tasker {
                 .gap(px(9.))
                 .px(px(10.))
                 .rounded(px(7.))
-                .when(active, |d| d.bg(rgb(SELECT)))
-                .when(!active, |d| d.hover(|d| d.bg(rgb(RAIL))))
+                .when(active, |d| d.bg(SELECT.rgb()))
+                .when(!active, |d| d.hover(|d| d.bg(RAIL.rgb())))
                 .child(label(format!("GPU {index}"), 12., color).font_weight(FontWeight::MEDIUM))
                 .child(label(gpu.name.clone(), 12., color))
                 .child(label(load, 12., color).font_weight(FontWeight::MEDIUM));
@@ -245,7 +245,7 @@ impl Tasker {
                             grid.line_to(point(bounds.right(), y));
                         }
                         if let Ok(path) = grid.build() {
-                            window.paint_path(path, rgb(0xe1e7f2));
+                            window.paint_path(path, GRID.rgb());
                         }
                         let at = |ago: f64, v: f64| {
                             point(
@@ -259,13 +259,9 @@ impl Tasker {
                                 break;
                             }
                             let color = if disk {
-                                if compare_line {
-                                    disks::WRITE_CURVE
-                                } else {
-                                    CURVE
-                                }
+                                if compare_line { WRITE_CURVE } else { CURVE }
                             } else if !compare_line && compare {
-                                0x889fc5
+                                COMPARE_CURVE
                             } else {
                                 CURVE
                             };
@@ -295,14 +291,14 @@ impl Tasker {
                                     point(p.x, bounds.top()),
                                     size(px(1.), bounds.size.height),
                                 ),
-                                rgb(0x9db5e0),
+                                CROSSHAIR.rgb(),
                             ));
                             window.paint_quad(fill(
                                 Bounds::new(
                                     point(p.x - px(3.), p.y - px(3.)),
                                     size(px(6.), px(6.)),
                                 ),
-                                rgb(ACCENT),
+                                ACCENT.rgb(),
                             ));
                             if disk && let Some(value) = v.secondary {
                                 let w = at(v.ago, value);
@@ -311,7 +307,7 @@ impl Tasker {
                                         point(w.x - px(3.), w.y - px(3.)),
                                         size(px(6.), px(6.)),
                                     ),
-                                    rgb(disks::WRITE_CURVE),
+                                    WRITE_CURVE.rgb(),
                                 ));
                             }
                         }
@@ -334,9 +330,9 @@ impl Tasker {
                 )
             };
             graph = graph.child(
-                label(text, 12., WHITE)
+                label(text, 12., ON_SOLID)
                     .absolute()
-                    .bg(rgb(0x263346))
+                    .bg(TOOLTIP.rgb())
                     .rounded(px(6.))
                     .px(px(9.))
                     .py(px(4.))
@@ -389,7 +385,7 @@ impl Tasker {
                 .h_full()
                 .gap(px(4.))
                 .rounded(px(6.))
-                .hover(|d| d.bg(rgb(RAIL)))
+                .hover(|d| d.bg(RAIL.rgb()))
                 .child(
                     row()
                         .gap(px(7.))
@@ -437,7 +433,7 @@ impl Tasker {
             .rounded(px(8.))
             .p(px(3.))
             .gap(px(1.))
-            .bg(rgb(0xf1f3f6))
+            .bg(PERIOD_TRACK.rgb())
             .flex_shrink_0();
         for v in [1, 5, 15] {
             let active = self.period == v * 60;
@@ -446,9 +442,11 @@ impl Tasker {
                 .rounded(px(6.))
                 .px(px(if tight { 6. } else { 10. }))
                 .when(active, |d| {
-                    d.bg(rgb(WHITE)).shadow_sm().font_weight(FontWeight::MEDIUM)
+                    d.bg(PANEL.rgb())
+                        .shadow_sm()
+                        .font_weight(FontWeight::MEDIUM)
                 })
-                .when(!active, |d| d.hover(|h| h.bg(rgb(0xe7ebf1))))
+                .when(!active, |d| d.hover(|h| h.bg(PERIOD_HOVER.rgb())))
                 .child(label(
                     if tight { v.to_string() } else { tr::minutes(v) },
                     12.,
@@ -671,8 +669,8 @@ impl Tasker {
                     .px(px(8.))
                     .h(px(40.))
                     .rounded(px(7.))
-                    .when(active, |d| d.bg(rgb(SELECT)))
-                    .when(!active, |d| d.hover(|d| d.bg(rgb(RAIL))))
+                    .when(active, |d| d.bg(SELECT.rgb()))
+                    .when(!active, |d| d.hover(|d| d.bg(RAIL.rgb())))
                     .child(self.process_icon(p, 20.))
                     .child(
                         col()
@@ -690,7 +688,7 @@ impl Tasker {
                         width * 0.29,
                         6.,
                         value / max,
-                        if active { CURVE } else { 0xa4b9df },
+                        if active { CURVE } else { BAR_INACTIVE },
                     ))
                     .child(row().w(px(86.)).flex_shrink_0().justify_end().child(label(
                         metric_value(self.metric, value),
@@ -728,7 +726,7 @@ impl Tasker {
             .px(px(20.))
             .py(px(16.))
             .border_1()
-            .border_color(rgb(LINE))
+            .border_color(LINE.rgb())
             .rounded(px(14.))
             .child(self.metrics(cx));
         if is_gpu && self.sample.gpus.len() > 1 {
@@ -774,23 +772,27 @@ impl Tasker {
                     .child(hint(reason)),
             );
         } else if self.graph_open {
-            let mut legend = row()
-                .mt(px(10.))
-                .gap(px(8.))
-                .child(div().w(px(16.)).h(px(3.)).rounded_full().bg(rgb(
-                    if self.comparison.is_some() {
-                        0x889fc5
+            let mut legend =
+                row()
+                    .mt(px(10.))
+                    .gap(px(8.))
+                    .child(
+                        div().w(px(16.)).h(px(3.)).rounded_full().bg(
+                            (if self.comparison.is_some() {
+                                COMPARE_CURVE
+                            } else {
+                                CURVE
+                            })
+                            .rgb(),
+                        ),
+                    )
+                    .child(hint(if is_gpu {
+                        self.active_gpu()
+                            .map(|g| g.name.clone())
+                            .unwrap_or_default()
                     } else {
-                        CURVE
-                    },
-                )))
-                .child(hint(if is_gpu {
-                    self.active_gpu()
-                        .map(|g| g.name.clone())
-                        .unwrap_or_default()
-                } else {
-                    tr::whole_system().to_owned()
-                }));
+                        tr::whole_system().to_owned()
+                    }));
             if let Some(key) = self.comparison {
                 let desc = self
                     .sample
@@ -806,7 +808,7 @@ impl Tasker {
                     })
                     .unwrap_or_else(|| tr::pid_ended(key.pid));
                 legend = legend
-                    .child(div().w(px(16.)).h(px(3.)).ml(px(10.)).bg(rgb(CURVE)))
+                    .child(div().w(px(16.)).h(px(3.)).ml(px(10.)).bg(CURVE.rgb()))
                     .child(label(desc, 12., SECOND))
                     .child(self.click(
                         "remove-chart",

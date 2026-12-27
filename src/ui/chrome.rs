@@ -96,7 +96,7 @@ fn control(id: &'static str, area: WindowControlArea, glyph: &'static str) -> St
         .w(px(if cfg!(windows) { 46. } else { 38. }))
         .justify_center()
         .when(cfg!(windows), |d| {
-            d.hover(move |d| d.bg(rgb(if closing { 0xc42b1c } else { 0xe9edf2 })))
+            d.hover(move |d| d.bg((if closing { CLOSE_HOVER } else { CONTROL_HOVER }).rgb()))
         })
         .child(
             row()
@@ -105,13 +105,12 @@ fn control(id: &'static str, area: WindowControlArea, glyph: &'static str) -> St
                 .rounded_full()
                 .when(cfg!(target_os = "linux"), |d| {
                     d.group_hover(id, move |d| {
-                        d.bg(rgb(if closing { 0xc42b1c } else { 0xe9edf2 }))
+                        d.bg((if closing { CLOSE_HOVER } else { CONTROL_HOVER }).rgb())
                     })
                 })
-                .child(
-                    icon(glyph, size, SECOND)
-                        .when(closing, |i| i.group_hover(id, |i| i.text_color(rgb(WHITE)))),
-                ),
+                .child(icon(glyph, size, SECOND).when(closing, |i| {
+                    i.group_hover(id, |i| i.text_color(ON_SOLID.rgb()))
+                })),
         );
     // On Windows GPUI forwards non-client input to the OS, including Snap Layouts.
     #[cfg(windows)]

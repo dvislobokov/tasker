@@ -4,6 +4,7 @@ use crate::{data::*, monitor::Monitor, platform, prefs::Preferences};
 use async_channel::{Receiver, Sender};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 pub type Response<T> = Result<T, String>;
@@ -24,7 +25,7 @@ pub enum Action {
     Service(String, ServiceAction),
     SetStartup(Startup, bool),
     Launch(String),
-    Save(Preferences),
+    FlushPreferences,
     Export(PathBuf, String),
 }
 enum Sampling {
@@ -32,10 +33,42 @@ enum Sampling {
     Refresh,
 }
 
+// Coalesce quick changes without locking the queue during file I/O. Shutdown
+// only needs to wait for an active write, never for a slow service request.
+#[derive(Default)]
+struct PendingPreferences {
+    latest: Mutex<Option<Preferences>>,
+    writer: Mutex<()>,
+}
+
+impl PendingPreferences {
+    fn queue(&self, prefs: Preferences) -> bool {
+        self.latest.lock().unwrap().replace(prefs).is_none()
+    }
+
+    fn flush(&self, write: impl FnOnce(&Preferences) -> anyhow::Result<()>) -> anyhow::Result<()> {
+        let _writer = self.writer.lock().unwrap();
+        let snapshot = self.latest.lock().unwrap().take();
+        if let Some(prefs) = snapshot {
+            write(&prefs)?;
+        }
+        Ok(())
+    }
+}
+
 pub struct Workers {
     cadence: mpsc::Sender<Sampling>,
     jobs: mpsc::Sender<Action>,
     logs: mpsc::Sender<(u64, Option<Service>)>,
+    preferences: Arc<PendingPreferences>,
+}
+
+impl Drop for Workers {
+    fn drop(&mut self) {
+        if let Err(error) = self.preferences.flush(Preferences::save) {
+            eprintln!("Tasker preferences: {error:#}");
+        }
+    }
 }
 impl Workers {
     pub fn start(seconds: u64) -> (Self, Receiver<Update>) {
@@ -64,6 +97,8 @@ impl Workers {
             }
         });
         let refresh = cadence.clone();
+        let preferences = Arc::new(PendingPreferences::default());
+        let pending = Arc::clone(&preferences);
         std::thread::spawn(move || {
             while let Ok(job) = commands.recv() {
                 let event = match job {
@@ -98,7 +133,7 @@ impl Workers {
                         let _ = send.send_blocking(Update::Done(result.map_err(message)));
                         Update::Startup(fetch_startup())
                     }
-                    Action::Save(prefs) => match prefs.save() {
+                    Action::FlushPreferences => match pending.flush(Preferences::save) {
                         Ok(()) => continue,
                         Err(err) => Update::Error(message(err)),
                     },
@@ -118,6 +153,7 @@ impl Workers {
                 cadence,
                 jobs,
                 logs,
+                preferences,
             },
             events,
         )
@@ -132,6 +168,11 @@ impl Workers {
     }
     pub fn request(&self, action: Action) {
         let _ = self.jobs.send(action);
+    }
+    pub fn save_preferences(&self, prefs: Preferences) {
+        if self.preferences.queue(prefs) {
+            self.request(Action::FlushPreferences);
+        }
     }
     pub fn events(&self, id: u64, service: Option<Service>) {
         let _ = self.logs.send((id, service));
@@ -193,4 +234,42 @@ fn sample_loop(
         first = false;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::prefs::ThemeMode;
+
+    #[test]
+    fn shutdown_flushes_the_latest_theme_even_with_an_earlier_save_pending() {
+        let queue = PendingPreferences::default();
+        let mut prefs = Preferences {
+            theme: ThemeMode::Light,
+            ..Preferences::default()
+        };
+        assert!(queue.queue(prefs.clone()));
+        prefs.theme = ThemeMode::Dark;
+        assert!(!queue.queue(prefs.clone()));
+        let mut written = Vec::new();
+        queue
+            .flush(|current| {
+                written.push(current.theme);
+                // A change during file I/O needs its own flush.
+                prefs.theme = ThemeMode::System;
+                assert!(queue.queue(prefs.clone()));
+                Ok(())
+            })
+            .unwrap();
+        queue
+            .flush(|current| {
+                written.push(current.theme);
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(written, [ThemeMode::Dark, ThemeMode::System]);
+        queue
+            .flush(|_| panic!("a stale worker must not overwrite the last save"))
+            .unwrap();
+    }
 }

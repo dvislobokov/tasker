@@ -37,6 +37,15 @@ Tasker uses the system language each time it starts. English, Russian, Spanish, 
 
 For one session, pass `--language` followed by `en`, `ru`, `es`, `it` or `ja`. For example, run `.\Tasker.exe --language es` in PowerShell, `tasker --language it` on Linux or `/Applications/Tasker.app/Contents/MacOS/Tasker --language ja` on macOS. Use `--print-language` to check the selected code without opening a window.
 
+## Theme
+
+Open **Settings → Theme** with **Ctrl+,** on Windows or Linux, or **⌘+,** on macOS. Click a preview or press **←** and **→** to switch. The change is immediate and Tasker remembers your choice after restart.
+
+- **System** follows the OS at launch and when the system appearance changes. This is the default for new and existing profiles. Linux uses the desktop portal. If no preference is available, Tasker uses light colors.
+- **Light** and **Dark** stay fixed until you choose another mode.
+
+Theme selection is available in builds from `main` after v0.1.0. Preview [Settings](screenshots/settings.png) or [Processes in dark mode](screenshots/processes.dark.png) with sample data.
+
 ## Processes
 
 **Processes** opens first. Search for a name, PID or user. Click a heading to sort, or open **Columns** to change the columns. Use the context menu to pin a process to the sidebar.

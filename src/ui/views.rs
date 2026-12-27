@@ -113,7 +113,7 @@ impl Tasker {
                                                 .top_0()
                                                 .bottom_0()
                                                 .w(px(3.))
-                                                .bg(rgb(CURVE)),
+                                                .bg(CURVE.rgb()),
                                         )
                                     })
                                     .child(
@@ -295,7 +295,7 @@ impl Tasker {
                         .px(px(10.))
                         .rounded(px(7.))
                         .border_1()
-                        .border_color(rgb(EDGE))
+                        .border_color(EDGE.rgb())
                         .child(label(level, 13., INK))
                         .child(icon("chevron-down", 14., SECOND)),
                     Cmd::Menu(Popup::Level),
@@ -307,7 +307,7 @@ impl Tasker {
             .flex_1()
             .overflow_hidden()
             .border_1()
-            .border_color(rgb(LINE))
+            .border_color(LINE.rgb())
             .rounded(px(14.))
             .child(detail.child(automatic))
             .child(line())
@@ -425,7 +425,7 @@ impl Tasker {
                     row()
                         .gap(px(8.))
                         .rounded(px(6.))
-                        .bg(rgb(SELECT))
+                        .bg(SELECT.rgb())
                         .h(px(28.))
                         .px(px(8.))
                         .max_w(px(260.))
@@ -574,7 +574,7 @@ impl Tasker {
             .mb(px(16.))
             .rounded(px(12.))
             .border_1()
-            .border_color(rgb(LINE));
+            .border_color(LINE.rgb());
         for (glyph, name, value) in [
             ("arrow-down-left", tr::receive(), rx),
             ("arrow-up-right", tr::send(), tx),
@@ -643,7 +643,7 @@ impl Tasker {
                         .rounded(px(6.))
                         .px(px(8.))
                         .gap(px(8.))
-                        .bg(rgb(SELECT))
+                        .bg(SELECT.rgb())
                         .child(label(format!("{name} · PID {}", key.pid), 13., ACCENT))
                         .child(icon("x", 14., ACCENT)),
                     Cmd::Go(Page::Network),
@@ -761,7 +761,7 @@ impl Tasker {
                                     d.child(
                                         grow_cell()
                                             .gap(px(6.))
-                                            .child(dot(if s.connected { OK } else { 0x91a0b7 }))
+                                            .child(dot(if s.connected { OK } else { IDLE }))
                                             .child(label(s.state.clone(), 12., SECOND)),
                                     )
                                 });

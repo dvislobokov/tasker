@@ -10,7 +10,12 @@ use windows_sys::Win32::{
 
 const SIDE: i32 = 32;
 
-pub fn program_icon(path: &Path) -> Option<Vec<u8>> {
+pub struct ProgramIcon {
+    pub png: Vec<u8>,
+    pub needs_light_background: bool,
+}
+
+pub fn program_icon(path: &Path) -> Option<ProgramIcon> {
     if !path.is_absolute() || !path.extension()?.eq_ignore_ascii_case("exe") {
         return None;
     }
@@ -48,7 +53,10 @@ pub fn program_icon(path: &Path) -> Option<Vec<u8>> {
         let mut writer = encoder.write_header().ok()?;
         writer.write_image_data(&pixels).ok()?;
     }
-    Some(data)
+    Some(ProgramIcon {
+        png: data,
+        needs_light_background: crate::icon_contrast::needs_light_background(&pixels),
+    })
 }
 
 /// The HICON remains owned by the caller. Copy the bitmap before deleting the DC.

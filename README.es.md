@@ -75,7 +75,9 @@ Los paquetes de Windows no tienen firma digital. Las aplicaciones de macOS tiene
 
 Las capturas muestran la aplicación de escritorio con datos de ejemplo. Las métricas disponibles dependen del sistema operativo, el controlador y los permisos.
 
-## Idioma de la interfaz
+## Apariencia e idioma
+
+Las compilaciones de `main` usan el tema del sistema al iniciarse y se adaptan a sus cambios. En **Ajustes → Tema**, elige **Del sistema**, **Claro** u **Oscuro**. Tasker recuerda tu elección. [Ver los ajustes de tema](docs/screenshots/settings.es.png).
 
 Tasker usa el idioma del sistema al iniciarse. Admite inglés, ruso, español, italiano y japonés. Si no puede detectar el idioma o no lo admite, usa el inglés. Para abrir Tasker en español solo durante una sesión, añade `--language es`.
 

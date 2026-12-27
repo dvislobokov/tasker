@@ -75,7 +75,9 @@ I pacchetti per Windows sono privi di firma digitale. Le app per macOS hanno una
 
 Le immagini mostrano l’app desktop con dati di esempio. Le metriche disponibili dipendono dal sistema operativo, dal driver e dalle autorizzazioni.
 
-## Lingua dell’interfaccia
+## Aspetto e lingua
+
+Le versioni compilate da `main` usano il tema del sistema all’avvio e ne seguono le modifiche. In **Impostazioni → Tema** scegli **Di sistema**, **Chiaro** o **Scuro**. Tasker ricorda la tua scelta. [Vedi le impostazioni del tema](docs/screenshots/settings.it.png).
 
 All’avvio Tasker usa la lingua del sistema. Sono disponibili inglese, russo, spagnolo, italiano e giapponese. Se Tasker non rileva la lingua o non la supporta, usa l’inglese. Per avviare una singola sessione in italiano, aggiungi `--language it`.
 

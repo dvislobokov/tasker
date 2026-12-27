@@ -75,7 +75,9 @@ The Windows packages are unsigned. The macOS apps have ad hoc signatures and hav
 
 Screenshots show the desktop app with sample data. Hardware metrics depend on the operating system, driver and permissions.
 
-## Interface language
+## Appearance and language
+
+Builds from `main` follow the system appearance at launch and as it changes. Open [**Settings → Theme**](docs/guide.md#theme) to choose **System**, **Light** or **Dark**. Tasker remembers your choice. [Preview theme settings](docs/screenshots/settings.png).
 
 Tasker follows your system language and supports English, Russian, Spanish, Italian and Japanese. It falls back to English if the language is unavailable or unsupported. Use `--language ja` to launch once in Japanese.
 

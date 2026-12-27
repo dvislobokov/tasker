@@ -1,28 +1,14 @@
+use super::theme::*;
 use gpui::{prelude::*, *};
 use tasker::data::{Level, ServiceState};
 use tasker::monitor::app_logo;
-
-pub const WHITE: u32 = 0xffffff;
-pub const INK: u32 = 0x171d29;
-pub const SECOND: u32 = 0x485366;
-pub const MUTED: u32 = 0x5c687b;
-pub const LINE: u32 = 0xe6e9ef;
-pub const EDGE: u32 = 0xdce1e8;
-pub const RAIL: u32 = 0xf6f7f9;
-pub const HOVER: u32 = 0xeff2f6;
-pub const SELECT: u32 = 0xe9f0ff;
-pub const ACCENT: u32 = 0x2058d5;
-pub const CURVE: u32 = 0x3677f4;
-pub const OK: u32 = 0x16875a;
-pub const WARN: u32 = 0xb4760d;
-pub const RED: u32 = 0xbe3544;
 
 pub struct Tip(pub &'static str);
 impl Render for Tip {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div()
-            .bg(rgb(0x253044))
-            .text_color(rgb(WHITE))
+            .bg(TOOLTIP.rgb())
+            .text_color(ON_SOLID.rgb())
             .text_size(px(12.))
             .font_family(tasker::i18n::current().font_family())
             .line_height(px(18.))
@@ -43,11 +29,11 @@ pub fn col() -> Div {
 pub fn spacer() -> Div {
     div().flex_1().min_w_0()
 }
-pub fn label(text: impl Into<SharedString>, size: f32, color: u32) -> Div {
+pub fn label(text: impl Into<SharedString>, size: f32, color: Swatch) -> Div {
     div()
         .min_w_0()
         .text_size(px(size))
-        .text_color(rgb(color))
+        .text_color(color.rgb())
         .whitespace_nowrap()
         .overflow_hidden()
         .child(text.into())
@@ -58,19 +44,31 @@ pub fn hint(text: impl Into<SharedString>) -> Div {
 pub fn heading(text: impl Into<SharedString>) -> Div {
     label(text, 16., INK).font_weight(FontWeight::MEDIUM)
 }
-pub fn icon(name: &'static str, size: f32, color: u32) -> Svg {
+pub fn icon(name: &'static str, size: f32, color: Swatch) -> Svg {
     svg()
         .path(SharedString::from(format!("icons/{name}.svg")))
         .size(px(size))
         .flex_shrink_0()
-        .text_color(rgb(color))
+        .text_color(color.rgb())
 }
 pub fn logo(name: &str, size: f32) -> Div {
+    const DARK_LOGOS: &[&str] = include!(concat!(env!("OUT_DIR"), "/dark_logos.rs"));
+    raster_icon(
+        SharedString::from(format!("apps/{name}.png")),
+        size,
+        DARK_LOGOS.binary_search(&name).is_ok(),
+    )
+}
+pub fn raster_icon(source: impl Into<ImageSource>, size: f32, dark_logo: bool) -> Div {
+    let backing = dark_logo && is_dark();
     row()
         .justify_center()
         .size(px(size))
         .flex_shrink_0()
-        .child(img(SharedString::from(format!("apps/{name}.png"))).size(px(size)))
+        .when(backing, |d| {
+            d.bg(LOGO_BACKING.rgb()).rounded(px(size * 0.24))
+        })
+        .child(img(source).size(px(if backing { size * 0.84 } else { size })))
 }
 pub fn app_icon(binary: &str, size: f32) -> Div {
     if let Some(key) = app_logo(binary) {
@@ -100,18 +98,18 @@ pub fn generic_icon(binary: &str, size: f32) -> Div {
         .justify_center()
         .child(icon(glyph, size - 2., MUTED))
 }
-pub fn dot(color: u32) -> Div {
+pub fn dot(color: Swatch) -> Div {
     div()
         .size(px(6.))
         .flex_shrink_0()
         .rounded_full()
-        .bg(rgb(color))
+        .bg(color.rgb())
 }
 pub fn vline(height: f32) -> Div {
-    div().w(px(1.)).h(px(height)).bg(rgb(LINE)).flex_shrink_0()
+    div().w(px(1.)).h(px(height)).bg(LINE.rgb()).flex_shrink_0()
 }
 pub fn line() -> Div {
-    div().h(px(1.)).w_full().bg(rgb(LINE)).flex_shrink_0()
+    div().h(px(1.)).w_full().bg(LINE.rgb()).flex_shrink_0()
 }
 pub fn keys(text: &'static str) -> Div {
     row()
@@ -120,8 +118,8 @@ pub fn keys(text: &'static str) -> Div {
         .px(px(5.))
         .rounded(px(4.))
         .border_1()
-        .border_color(rgb(LINE))
-        .bg(rgb(RAIL))
+        .border_color(LINE.rgb())
+        .bg(RAIL.rgb())
         .child(hint(text))
 }
 pub fn toolbar() -> Div {
@@ -132,13 +130,13 @@ pub fn table_header() -> Div {
         .h(px(36.))
         .w_full()
         .flex_shrink_0()
-        .bg(rgb(RAIL))
+        .bg(RAIL.rgb())
         .rounded_t(px(8.))
         .border_b_1()
-        .border_color(rgb(LINE))
+        .border_color(LINE.rgb())
         .text_size(px(12.))
         .font_weight(FontWeight::MEDIUM)
-        .text_color(rgb(SECOND))
+        .text_color(SECOND.rgb())
 }
 pub fn table_row(height: f32, selected: bool) -> Div {
     row()
@@ -146,9 +144,9 @@ pub fn table_row(height: f32, selected: bool) -> Div {
         .w_full()
         .flex_shrink_0()
         .border_b_1()
-        .border_color(rgb(LINE))
-        .bg(rgb(if selected { SELECT } else { WHITE }))
-        .hover(move |d| d.bg(rgb(if selected { 0xe0ebff } else { 0xf6f9fd })))
+        .border_color(LINE.rgb())
+        .bg((if selected { SELECT } else { SURFACE }).rgb())
+        .hover(move |d| d.bg((if selected { SELECT_HOVER } else { ROW_HOVER }).rgb()))
 }
 pub fn cell(width: f32, right: bool) -> Div {
     row()
@@ -165,7 +163,7 @@ pub fn grow_cell() -> Div {
 pub fn status(state: ServiceState) -> Div {
     let color = match state {
         ServiceState::Running => OK,
-        ServiceState::Stopped => 0x919cae,
+        ServiceState::Stopped => IDLE,
         ServiceState::Failed => RED,
         _ => WARN,
     };
@@ -174,11 +172,11 @@ pub fn status(state: ServiceState) -> Div {
         .child(dot(color))
         .child(label(state.label(), 12., SECOND))
 }
-pub fn level_color(level: Level) -> u32 {
+pub fn level_color(level: Level) -> Swatch {
     match level {
         Level::Error => RED,
         Level::Warn => WARN,
-        Level::Info => 0x8297bd,
+        Level::Info => INFO,
     }
 }
 pub fn toggle(on: bool) -> Div {
@@ -187,10 +185,10 @@ pub fn toggle(on: bool) -> Div {
         .h(px(20.))
         .w(px(36.))
         .px(px(2.))
-        .bg(rgb(if on { ACCENT } else { 0xc1cad7 }))
+        .bg((if on { PRIMARY } else { SWITCH_OFF }).rgb())
         .rounded_full()
         .when(on, |d| d.justify_end())
-        .child(div().size(px(16.)).rounded_full().bg(rgb(WHITE)))
+        .child(div().size(px(16.)).rounded_full().bg(ON_SOLID.rgb()))
 }
 pub fn checkbox(on: bool) -> Div {
     row()
@@ -198,23 +196,23 @@ pub fn checkbox(on: bool) -> Div {
         .size(px(16.))
         .rounded(px(4.))
         .border_1()
-        .border_color(rgb(if on { ACCENT } else { EDGE }))
-        .bg(rgb(if on { ACCENT } else { WHITE }))
-        .when(on, |d| d.child(icon("check", 13., WHITE)))
+        .border_color((if on { PRIMARY } else { EDGE }).rgb())
+        .bg((if on { PRIMARY } else { SURFACE }).rgb())
+        .when(on, |d| d.child(icon("check", 13., ON_SOLID)))
 }
-pub fn bar(width: f32, height: f32, ratio: f64, color: u32) -> Div {
+pub fn bar(width: f32, height: f32, ratio: f64, color: Swatch) -> Div {
     div()
         .w(px(width))
         .h(px(height))
         .flex_shrink_0()
-        .bg(rgb(0xecf0f7))
+        .bg(BAR_TRACK.rgb())
         .rounded(px(2.))
         .child(
             div()
                 .h_full()
                 .w(relative(ratio.clamp(0., 1.) as f32))
                 .rounded(px(2.))
-                .bg(rgb(color)),
+                .bg(color.rgb()),
         )
 }
 pub fn empty(
@@ -235,7 +233,7 @@ pub fn empty(
                 .text_center()
                 .max_w(px(460.))
                 .text_size(px(13.))
-                .text_color(rgb(MUTED))
+                .text_color(MUTED.rgb())
                 .child(description.into()),
         )
 }
@@ -251,12 +249,12 @@ pub enum Tone {
 }
 pub fn button(glyph: &'static str, title: &'static str, tone: Tone) -> Div {
     let (fg, bg, border, hover) = match tone {
-        Tone::Primary => (WHITE, ACCENT, ACCENT, 0x184abe),
-        Tone::Delete => (WHITE, RED, RED, 0xaa2e3e),
-        Tone::Normal => (INK, WHITE, EDGE, RAIL),
-        Tone::Danger => (RED, WHITE, EDGE, 0xfff0f2),
-        Tone::Link => (ACCENT, WHITE, WHITE, 0xeaf0ff),
-        Tone::Plain => (SECOND, WHITE, WHITE, HOVER),
+        Tone::Primary => (ON_SOLID, PRIMARY, PRIMARY, PRIMARY_HOVER),
+        Tone::Delete => (ON_SOLID, DESTRUCTIVE, DESTRUCTIVE, DELETE_HOVER),
+        Tone::Normal => (INK, SURFACE, EDGE, RAIL),
+        Tone::Danger => (RED, SURFACE, EDGE, DANGER_HOVER),
+        Tone::Link => (ACCENT, SURFACE, SURFACE, LINK_HOVER),
+        Tone::Plain => (SECOND, SURFACE, SURFACE, HOVER),
     };
     let mut d = row()
         .justify_center()
@@ -274,12 +272,12 @@ pub fn button(glyph: &'static str, title: &'static str, tone: Tone) -> Div {
             }))
         })
         .when(!matches!(tone, Tone::Plain | Tone::Link), |d| {
-            d.bg(rgb(bg)).border_1().border_color(rgb(border))
+            d.bg(bg.rgb()).border_1().border_color(border.rgb())
         })
         .when(matches!(tone, Tone::Primary | Tone::Delete), |d| {
             d.font_weight(FontWeight::MEDIUM)
         })
-        .hover(move |d| d.bg(rgb(hover)));
+        .hover(move |d| d.bg(hover.rgb()));
     if !glyph.is_empty() {
         d = d.child(icon(glyph, 16., fg));
     }
@@ -295,13 +293,13 @@ pub fn info_row(name: impl Into<SharedString>, value: impl Into<SharedString>) -
         .h(px(40.))
         .flex_shrink_0()
         .border_b_1()
-        .border_color(rgb(LINE))
+        .border_color(LINE.rgb())
         .child(label(name, 13., MUTED).flex_shrink_0())
         .child(label(value, 13., INK))
 }
 
 /// Truncate after flex layout. A flex child's initial intrinsic width can be zero.
-pub fn clipped(text: impl Into<SharedString>, font_size: f32, color: u32) -> Div {
+pub fn clipped(text: impl Into<SharedString>, font_size: f32, color: Swatch) -> Div {
     let text = text.into();
     div().w_full().h(px(20.)).min_w_0().overflow_hidden().child(
         canvas(
@@ -315,7 +313,7 @@ pub fn clipped(text: impl Into<SharedString>, font_size: f32, color: u32) -> Div
                 let mut runs = vec![TextRun {
                     len: text.len(),
                     font: font.clone(),
-                    color: rgb(color).into(),
+                    color: color.rgb().into(),
                     background_color: None,
                     underline: None,
                     strikethrough: None,

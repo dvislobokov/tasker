@@ -1,8 +1,13 @@
 use super::*;
 
 #[cfg(windows)]
-pub(super) type ProgramIcons =
-    std::collections::HashMap<std::path::PathBuf, Option<std::sync::Arc<Image>>>;
+pub(super) struct CachedIcon {
+    image: std::sync::Arc<Image>,
+    needs_light_background: bool,
+}
+
+#[cfg(windows)]
+pub(super) type ProgramIcons = std::collections::HashMap<std::path::PathBuf, Option<CachedIcon>>;
 
 impl Tasker {
     #[cfg(windows)]
@@ -40,12 +45,15 @@ impl Tasker {
         cx.spawn(async move |this, cx| {
             let icons = task.await;
             let _ = this.update(cx, |this, cx| {
-                for (path, bytes) in icons {
+                for (path, icon) in icons {
                     if let Some(slot) = this.program_icons.get_mut(&path) {
-                        *slot = Some(std::sync::Arc::new(Image::from_bytes(
-                            ImageFormat::Png,
-                            bytes,
-                        )));
+                        *slot = Some(CachedIcon {
+                            image: std::sync::Arc::new(Image::from_bytes(
+                                ImageFormat::Png,
+                                icon.png,
+                            )),
+                            needs_light_background: icon.needs_light_background,
+                        });
                     }
                 }
                 cx.notify();
@@ -56,16 +64,13 @@ impl Tasker {
 
     pub(super) fn process_icon(&self, p: &Process, side: f32) -> Div {
         #[cfg(windows)]
-        if let Some(image) = p
+        if let Some(icon) = p
             .exe
             .as_ref()
             .and_then(|path| self.program_icons.get(path))
             .and_then(|v| v.as_ref())
         {
-            return row()
-                .size(px(side))
-                .flex_shrink_0()
-                .child(img(image.clone()).size(px(side)));
+            return raster_icon(icon.image.clone(), side, icon.needs_light_background);
         }
         // Linux may truncate a process name even when the complete executable
         // path is available. Prefer its precise basename to a generic glyph.

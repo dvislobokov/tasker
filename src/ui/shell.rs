@@ -7,9 +7,9 @@ impl Tasker {
             .w(px(self.layout.rail))
             .flex_shrink_0()
             .h_full()
-            .bg(rgb(RAIL))
+            .bg(RAIL.rgb())
             .border_r_1()
-            .border_color(rgb(LINE))
+            .border_color(LINE.rgb())
             .px(px(if mini { 8. } else { 16. }));
         let mark = self
             .layout
@@ -41,7 +41,7 @@ impl Tasker {
         let mut nav = col().gap(px(4.)).flex_shrink_0();
         for (i, page) in Page::ALL.iter().copied().enumerate() {
             let active = page == self.page;
-            let color = if active { 0x1d53cb } else { SECOND };
+            let color = if active { NAV_INK } else { SECOND };
             let el = row()
                 .h(px(36.))
                 .gap(px(if self.layout.rail < 240. { 8. } else { 12. }))
@@ -51,9 +51,9 @@ impl Tasker {
                     d.px(px(if self.layout.rail < 240. { 7. } else { 12. }))
                 })
                 .when(active, |d| {
-                    d.bg(rgb(0xe4edff)).font_weight(FontWeight::MEDIUM)
+                    d.bg(NAV_SELECTED.rgb()).font_weight(FontWeight::MEDIUM)
                 })
-                .when(!active, |d| d.hover(|h| h.bg(rgb(0xeef1f4))))
+                .when(!active, |d| d.hover(|h| h.bg(NAV_HOVER.rgb())))
                 .child(icon(page.icon(), 18., color))
                 .when(!mini, |d| {
                     d.child(label(
@@ -72,7 +72,7 @@ impl Tasker {
                 .mt(px(20.))
                 .pt(px(14.))
                 .border_t_1()
-                .border_color(rgb(LINE))
+                .border_color(LINE.rgb())
                 .child(
                     row()
                         .h(px(28.))
@@ -102,7 +102,7 @@ impl Tasker {
                             .rounded(px(7.))
                             .px(px(12.))
                             .gap(px(10.))
-                            .hover(|d| d.bg(rgb(HOVER)))
+                            .hover(|d| d.bg(HOVER.rgb()))
                             .child(icon("pin", 16., MUTED))
                             .child(label(tr::pin_process(), 13., MUTED)),
                         Cmd::Modal(Modal::Pins),
@@ -136,7 +136,7 @@ impl Tasker {
                     .gap(px(10.))
                     .rounded(px(7.))
                     .px(px(10.))
-                    .hover(|d| d.bg(rgb(HOVER)))
+                    .hover(|d| d.bg(HOVER.rgb()))
                     .child(found.map_or_else(|| app_icon(id, 18.), |p| self.process_icon(p, 18.)))
                     .child(label(name, 13., if found.is_some() { INK } else { MUTED }).flex_1())
                     .child(
@@ -168,7 +168,7 @@ impl Tasker {
                 .mb(px(4.))
                 .gap(px(12.))
                 .rounded(px(8.))
-                .hover(|d| d.bg(rgb(HOVER)))
+                .hover(|d| d.bg(HOVER.rgb()))
                 .when(mini, |d| d.justify_center())
                 .when(!mini, |d| d.px(px(12.)))
                 .child(icon(glyph, 18., SECOND))
@@ -189,16 +189,16 @@ impl Tasker {
             .px(px(7.))
             .gap(px(10.))
             .border_t_1()
-            .border_color(rgb(LINE))
-            .hover(|d| d.bg(rgb(HOVER)))
+            .border_color(LINE.rgb())
+            .hover(|d| d.bg(HOVER.rgb()))
             .child(
                 row()
                     .relative()
                     .size(px(34.))
                     .flex_shrink_0()
-                    .bg(rgb(WHITE))
+                    .bg(SURFACE.rgb())
                     .border_1()
-                    .border_color(rgb(LINE))
+                    .border_color(LINE.rgb())
                     .rounded(px(9.))
                     .justify_center()
                     .child(icon("monitor", 18., SECOND))
@@ -209,7 +209,7 @@ impl Tasker {
                             .bottom(px(-2.))
                             .right(px(-2.))
                             .border_2()
-                            .border_color(rgb(WHITE)),
+                            .border_color(SURFACE.rgb()),
                     ),
             )
             .when(!mini, |d| {
@@ -251,7 +251,7 @@ impl Tasker {
                 .mr(px(4.))
                 .rounded(px(8.))
                 .border_1()
-                .border_color(rgb(if active { CURVE } else { EDGE }))
+                .border_color((if active { CURVE } else { EDGE }).rgb())
                 .child(self.click(
                     "focus-search",
                     row().child(icon("search", 16., MUTED)),
@@ -355,7 +355,7 @@ impl Tasker {
             .h(px(40.))
             .flex_shrink_0()
             .border_t_1()
-            .border_color(rgb(LINE))
+            .border_color(LINE.rgb())
             .gap(px(16.))
             .px(px(self.layout.pad))
             .child(
@@ -365,7 +365,7 @@ impl Tasker {
                         .gap(px(8.))
                         .rounded(px(6.))
                         .h(px(28.))
-                        .hover(|d| d.bg(rgb(HOVER)))
+                        .hover(|d| d.bg(HOVER.rgb()))
                         .child(dot(if self.paused { WARN } else { OK }))
                         .child(label(text, 12., SECOND))
                         .child(icon("chevron-down", 13., SECOND)),
@@ -394,8 +394,8 @@ impl Tasker {
                 .gap(px(8.))
                 .px(px(if self.layout.content < 850. { 8. } else { 12. }))
                 .rounded(px(8.))
-                .when(active, |d| d.bg(rgb(0xedf0f4)))
-                .when(!active, |d| d.hover(|d| d.bg(rgb(RAIL))))
+                .when(active, |d| d.bg(TAB_ACTIVE.rgb()))
+                .when(!active, |d| d.hover(|d| d.bg(RAIL.rgb())))
                 .child(
                     label(*name, 13., if active { INK } else { SECOND })
                         .when(active, |d| d.font_weight(FontWeight::MEDIUM)),

@@ -9,6 +9,7 @@ mod processes;
 mod scrollbar;
 mod shell;
 mod style;
+mod theme;
 mod tree;
 mod views;
 
@@ -21,9 +22,10 @@ use style::*;
 use tasker::{
     data::{Event as LogEntry, *},
     i18n::{self, text as tr},
-    prefs::{Preferences, ProcessView},
+    prefs::{Preferences, ProcessView, ThemeMode},
     worker::{Action as Job, Update, Workers},
 };
+use theme::*;
 
 static ASSETS: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/assets");
 struct Assets;
@@ -217,6 +219,7 @@ enum Cmd {
     Launch,
     Export,
     Copy(String),
+    Theme(ThemeMode),
     Interval(u64),
     Column(usize),
     Compact,
@@ -317,6 +320,13 @@ struct Tasker {
 impl Tasker {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let prefs = Preferences::load();
+        theme::apply(prefs.theme, window);
+        cx.observe_window_appearance(window, |this, window, cx| {
+            if this.prefs.theme == ThemeMode::System && theme::apply(this.prefs.theme, window) {
+                cx.notify();
+            }
+        })
+        .detach();
         let (workers, events) = Workers::start(prefs.interval);
         let focus = cx.focus_handle();
         focus.focus(window);
@@ -491,8 +501,8 @@ impl Render for Tasker {
             .relative()
             .size_full()
             .overflow_hidden()
-            .bg(rgb(WHITE))
-            .text_color(rgb(INK))
+            .bg(SURFACE.rgb())
+            .text_color(INK.rgb())
             .font_family(i18n::current().font_family())
             .text_size(px(13.))
             .line_height(px(20.))
@@ -553,14 +563,14 @@ impl Render for Tasker {
                             .px(px(15.))
                             .max_w(px(self.layout.width - 48.))
                             .gap(px(10.))
-                            .bg(rgb(if *error { 0x9f3242 } else { 0x222b39 }))
+                            .bg((if *error { TOAST_ERROR } else { TOAST }).rgb())
                             .rounded(px(9.))
                             .shadow_md()
-                            .text_color(rgb(WHITE))
+                            .text_color(ON_SOLID.rgb())
                             .child(div().max_w(px(580.)).child(text.clone()))
                             .child(self.click(
                                 "close-toast",
-                                row().child(icon("x", 14., WHITE)),
+                                row().child(icon("x", 14., ON_SOLID)),
                                 Cmd::Dismiss,
                                 cx,
                             )),

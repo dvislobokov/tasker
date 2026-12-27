@@ -391,7 +391,7 @@ impl Tasker {
         }
     }
     fn save(&self) {
-        self.workers.request(Job::Save(self.prefs.clone()));
+        self.workers.save_preferences(self.prefs.clone());
     }
     fn choose(&self, cx: &mut Context<Self>) {
         let response = cx.prompt_for_paths(PathPromptOptions {
@@ -561,6 +561,13 @@ impl Tasker {
             Cmd::Copy(text) => {
                 cx.write_to_clipboard(ClipboardItem::new_string(text));
                 self.report(tr::copied(), false, cx);
+            }
+            Cmd::Theme(mode) => {
+                if self.prefs.theme != mode {
+                    self.prefs.theme = mode;
+                    theme::apply(mode, window);
+                    self.save();
+                }
             }
             Cmd::Interval(v) => {
                 self.prefs.interval = v;
@@ -799,6 +806,10 @@ impl Tasker {
             }
         } else if let Some(dialog) = self.modal.as_ref() {
             match (key, dialog) {
+                ("left" | "right", Modal::Settings) if !ev.is_held => {
+                    Cmd::Theme(theme::adjacent(self.prefs.theme, key == "right"))
+                }
+                ("enter", Modal::Settings) if !ev.is_held => Cmd::Close,
                 ("enter", Modal::Launch) => Cmd::Launch,
                 ("enter", Modal::Confirm(_)) if !ev.is_held => Cmd::Accept,
                 _ => return,

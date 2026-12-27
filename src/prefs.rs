@@ -14,9 +14,21 @@ pub enum ProcessView {
     Flat,
 }
 
+/// Persist the user's choice, never the transient appearance reported by the OS.
+#[derive(Debug, Copy, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ThemeMode {
+    Light,
+    Dark,
+    #[default]
+    #[serde(other)]
+    System,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default)]
 pub struct Preferences {
+    pub theme: ThemeMode,
     pub interval: u64,
     pub compact: bool,
     pub bars: bool,
@@ -32,6 +44,7 @@ pub struct Preferences {
 impl Default for Preferences {
     fn default() -> Self {
         Self {
+            theme: ThemeMode::System,
             interval: 2,
             compact: false,
             bars: true,
@@ -125,6 +138,7 @@ mod tests {
     fn new_fields_have_defaults() {
         let p: Preferences = serde_json::from_str(r#"{"compact":true}"#).unwrap();
         assert!(p.bars && p.compact);
+        assert_eq!(p.theme, ThemeMode::System);
         assert_eq!(p.process_view, ProcessView::Applications);
         assert!(p.columns[..7].iter().all(|v| *v));
         assert_eq!(p.interval, 2);
@@ -138,6 +152,31 @@ mod tests {
         );
         assert_eq!(legacy.pins, ["Tasker"]);
     }
+    #[test]
+    fn theme_round_trips_and_unknown_modes_keep_other_settings() {
+        for (mode, name) in [
+            (ThemeMode::System, "system"),
+            (ThemeMode::Light, "light"),
+            (ThemeMode::Dark, "dark"),
+        ] {
+            let prefs = Preferences {
+                theme: mode,
+                ..Preferences::default()
+            };
+            let value = serde_json::to_value(&prefs).unwrap();
+            assert_eq!(value["theme"], name);
+            assert_eq!(serde_json::from_value::<Preferences>(value).unwrap(), prefs);
+        }
+        let prefs: Preferences = serde_json::from_str(
+            r#"{"theme":"unknown","compact":true,"interval":5,"pins":["Tasker"]}"#,
+        )
+        .unwrap();
+        assert_eq!(prefs.theme, ThemeMode::System);
+        assert!(prefs.compact);
+        assert_eq!(prefs.interval, 5);
+        assert_eq!(prefs.pins, ["Tasker"]);
+    }
+
     #[test]
     fn writes_complete_settings_and_supports_unicode() {
         let file =

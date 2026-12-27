@@ -231,10 +231,10 @@ impl Tasker {
             .top(px(y))
             .w(px(width))
             .p(px(6.))
-            .bg(rgb(WHITE))
+            .bg(PANEL.rgb())
             .rounded(px(10.))
             .border_1()
-            .border_color(rgb(EDGE))
+            .border_color(EDGE.rgb())
             .shadow_lg()
             .occlude();
         if !title.is_empty() {
@@ -249,11 +249,11 @@ impl Tasker {
             let fg = if glyph == "circle-stop" { RED } else { INK };
             let mut item = row()
                 .h(px(34.))
-                .when(self.menu_selection == Some(i), |d| d.bg(rgb(SELECT)))
+                .when(self.menu_selection == Some(i), |d| d.bg(SELECT.rgb()))
                 .rounded(px(6.))
                 .gap(px(10.))
                 .px(px(10.))
-                .hover(|d| d.bg(rgb(HOVER)));
+                .hover(|d| d.bg(HOVER.rgb()));
             if let Some(on) = on {
                 item = item.child(checkbox(on));
             } else {
@@ -281,7 +281,7 @@ impl Tasker {
 fn paragraph(text: impl Into<SharedString>) -> Div {
     div()
         .text_size(px(13.))
-        .text_color(rgb(SECOND))
+        .text_color(SECOND.rgb())
         .line_height(px(20.))
         .child(text.into())
 }
@@ -337,6 +337,105 @@ fn confirmation(action: &Confirm) -> (&'static str, String, &'static str, bool) 
     }
 }
 
+// A scaled-down sidebar and process table, using the same colors as the real view.
+fn theme_preview(dark: bool) -> Div {
+    let stroke = |width: f32, color: Swatch| {
+        div()
+            .w(px(width))
+            .h(px(4.))
+            .rounded(px(1.5))
+            .bg(color.at(dark))
+    };
+    let sidebar = col()
+        .h_full()
+        .w(px(32.))
+        .justify_center()
+        .items_center()
+        .gap(px(7.))
+        .bg(RAIL.at(dark))
+        .border_r_1()
+        .border_color(LINE.at(dark))
+        .child(stroke(21., CURVE))
+        .child(stroke(21., EDGE))
+        .child(stroke(21., EDGE))
+        .child(stroke(21., EDGE));
+    let mut list = col()
+        .flex_1()
+        .px(px(8.))
+        .gap(px(6.))
+        .child(stroke(33., SECOND));
+    for (width, usage) in [(42., 26.), (32., 16.), (38., 10.)] {
+        list = list.child(
+            row()
+                .gap(px(5.))
+                .child(stroke(4., MUTED))
+                .child(stroke(width, EDGE))
+                .child(spacer())
+                .child(stroke(usage, BAR_FILL)),
+        );
+    }
+    row()
+        .w(px(136.))
+        .h_full()
+        .bg(SURFACE.at(dark))
+        .child(sidebar)
+        .child(list)
+}
+
+fn theme_option(mode: ThemeMode, selected: bool) -> Div {
+    let label_text = match mode {
+        ThemeMode::System => tr::theme_system(),
+        ThemeMode::Light => tr::theme_light(),
+        ThemeMode::Dark => tr::theme_dark(),
+    };
+    let preview = row().size_full().rounded(px(5.)).overflow_hidden();
+    let preview = match mode {
+        ThemeMode::System => preview
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .h_full()
+                    .overflow_hidden()
+                    .child(theme_preview(false).absolute().left_0()),
+            )
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .h_full()
+                    .overflow_hidden()
+                    .child(theme_preview(true).absolute().right_0()),
+            ),
+        _ => preview.child(theme_preview(mode == ThemeMode::Dark)),
+    };
+    let border = if selected { CURVE } else { LINE };
+    col()
+        .flex_1()
+        .gap(px(5.))
+        .child(
+            row()
+                .w_full()
+                .h(px(66.))
+                .p(px(3.))
+                .rounded(px(10.))
+                .border_2()
+                .border_color(border.rgb())
+                .when(!selected, |d| d.hover(|d| d.border_color(MUTED.rgb())))
+                .child(preview),
+        )
+        .child(
+            row()
+                .gap(px(5.))
+                .justify_center()
+                .when(selected, |d| d.child(icon("check", 14., ACCENT)))
+                .child(
+                    label(label_text, 13., if selected { ACCENT } else { SECOND })
+                        .when(selected, |d| d.font_weight(FontWeight::MEDIUM)),
+                ),
+        )
+}
+
 impl Tasker {
     fn actions(&self, title: &'static str, cmd: Cmd, danger: bool, cx: &mut Context<Self>) -> Div {
         row()
@@ -357,6 +456,15 @@ impl Tasker {
             ))
     }
     fn settings(&self, cx: &mut Context<Self>) -> Div {
+        let mut themes = row().gap(px(10.)).w_full().mt(px(10.)).mb(px(14.));
+        for (index, mode) in theme::MODES.into_iter().enumerate() {
+            themes = themes.child(self.click(
+                ("theme", index),
+                theme_option(mode, self.prefs.theme == mode),
+                Cmd::Theme(mode),
+                cx,
+            ));
+        }
         let mut interval = row().gap(px(4.));
         for v in [1, 2, 5] {
             let active = v == self.prefs.interval;
@@ -368,8 +476,8 @@ impl Tasker {
                         .h(px(30.))
                         .rounded(px(7.))
                         .justify_center()
-                        .bg(rgb(if active { SELECT } else { RAIL }))
-                        .hover(|d| d.bg(rgb(0xe4edff)))
+                        .bg((if active { SELECT } else { RAIL }).rgb())
+                        .hover(|d| d.bg(NAV_SELECTED.rgb()))
                         .child(label(
                             tr::seconds(v),
                             13.,
@@ -380,13 +488,24 @@ impl Tasker {
                 ),
             );
         }
-        let mut panel = col().child(
-            row()
-                .justify_between()
-                .h(px(52.))
-                .child(label(tr::update_interval(), 14., INK))
-                .child(interval),
-        );
+        let mut panel = col()
+            .child(
+                row()
+                    .gap(px(4.))
+                    .child(label(tr::theme(), 14., INK))
+                    .child(spacer())
+                    .child(keys("←"))
+                    .child(keys("→")),
+            )
+            .child(themes)
+            .child(line())
+            .child(
+                row()
+                    .justify_between()
+                    .h(px(52.))
+                    .child(label(tr::update_interval(), 14., INK))
+                    .child(interval),
+            );
         for (i, (text, on, cmd)) in [
             (tr::compact_rows(), self.prefs.compact, Cmd::Compact),
             (tr::cpu_bars(), self.prefs.bars, Cmd::Bars),
@@ -402,7 +521,7 @@ impl Tasker {
                         .justify_between()
                         .h(px(48.))
                         .border_t_1()
-                        .border_color(rgb(LINE))
+                        .border_color(LINE.rgb())
                         .child(label(text, 14., INK))
                         .child(toggle(on)),
                     cmd,
@@ -431,7 +550,7 @@ impl Tasker {
             .gap(px(8.))
             .px(px(10.))
             .border_1()
-            .border_color(rgb(EDGE))
+            .border_color(EDGE.rgb())
             .rounded(px(7.))
             .flex_shrink_0()
             .child(icon("search", 16., MUTED))
@@ -455,7 +574,7 @@ impl Tasker {
                     .px(px(6.))
                     .gap(px(12.))
                     .rounded(px(6.))
-                    .hover(|d| d.bg(rgb(RAIL)))
+                    .hover(|d| d.bg(RAIL.rgb()))
                     .child(icon("scroll-text", 18., ACCENT))
                     .child(label(tr::all_services(), 14., ACCENT)),
                 Cmd::Journal(None),
@@ -704,7 +823,7 @@ impl Tasker {
                     .h(px(38.))
                     .px(px(10.))
                     .border_1()
-                    .border_color(rgb(if focused { CURVE } else { EDGE }))
+                    .border_color((if focused { CURVE } else { EDGE }).rgb())
                     .rounded(px(8.))
                     .child(div().flex_1().h(px(20.)).child(self.program.clone()));
                 (
@@ -876,9 +995,9 @@ impl Tasker {
             .p(px(22.))
             .gap(px(14.))
             .rounded(px(14.))
-            .bg(rgb(WHITE))
+            .bg(PANEL.rgb())
             .border_1()
-            .border_color(rgb(LINE))
+            .border_color(LINE.rgb())
             .shadow_xl()
             .occlude()
             .child(
@@ -909,7 +1028,7 @@ impl Tasker {
             .inset_0()
             .justify_center()
             .occlude()
-            .bg(rgba(0x101c343e))
+            .bg(scrim())
             .child(
                 self.click(
                     "dialog-backdrop",

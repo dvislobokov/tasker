@@ -128,7 +128,7 @@ impl Tasker {
                             window.paint_quad(quad(
                                 thumb,
                                 px(3.),
-                                rgb(if hover { 0x9caabe } else { 0xd7dfe9 }),
+                                (if hover { SCROLL_HOVER } else { SCROLL }).rgb(),
                                 px(0.),
                                 rgba(0),
                                 BorderStyle::Solid,

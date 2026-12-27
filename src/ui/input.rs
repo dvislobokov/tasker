@@ -1,5 +1,5 @@
 //! A single-line GPUI input. Internal offsets are UTF-8 bytes. The OS/IME uses UTF-16.
-use super::style::{ACCENT, INK, MUTED};
+use super::theme::{ACCENT, INK, MUTED, TEXT_SELECTION};
 use gpui::{prelude::*, *};
 use std::ops::Range;
 use unicode_segmentation::UnicodeSegmentation;
@@ -297,7 +297,7 @@ impl Render for Input {
                         let run = TextRun {
                             len: text.len(),
                             font: window.text_style().font(),
-                            color: rgb(if empty { MUTED } else { INK }).into(),
+                            color: (if empty { MUTED } else { INK }).rgb().into(),
                             background_color: None,
                             underline: None,
                             strikethrough: None,
@@ -324,13 +324,17 @@ impl Render for Input {
                             let range = input.selection();
                             let left = origin.x + line.x_for_index(range.start);
                             let right = origin.x + line.x_for_index(range.end);
-                            let color = if range.is_empty() { ACCENT } else { 0xd6e5ff };
+                            let color = if range.is_empty() {
+                                ACCENT
+                            } else {
+                                TEXT_SELECTION
+                            };
                             window.paint_quad(fill(
                                 Bounds::new(
                                     point(left, bounds.top() + px(1.)),
                                     size((right - left).max(px(1.5)), bounds.size.height - px(2.)),
                                 ),
-                                rgb(color),
+                                color.rgb(),
                             ));
                         }
                         let _ = line.paint(origin, bounds.size.height, window, cx);

@@ -5,7 +5,7 @@ pub(crate) mod pdh;
 mod services;
 mod startup;
 
-pub use icons::program_icon;
+pub use icons::{ProgramIcon, program_icon};
 pub use journal::events;
 pub use services::{service_action, services};
 pub use startup::{set_startup, startup};
