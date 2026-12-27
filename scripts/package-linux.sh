@@ -88,6 +88,28 @@ chmod +x "$work/appimagetool"
 appdir="$work/Tasker.AppDir"
 mkdir "$appdir"
 cp -a "$stage/usr" "$appdir/"
+# Keep keyboard support available even on minimal desktops. Limit the
+# loader search path to this image so launched programs keep their own ABI.
+libdir="$appdir/usr/lib"
+bundle_lib() {
+  local name="$1" package="$2"
+  install -Dm644 "/usr/lib/x86_64-linux-gnu/$name" "$libdir/$name"
+  install -Dm644 "/usr/share/doc/$package/copyright" \
+    "$appdir/usr/share/licenses/tasker/$package.txt"
+}
+bundle_lib libxkbcommon.so.0 libxkbcommon0
+bundle_lib libxkbcommon-x11.so.0 libxkbcommon-x11-0
+bundle_lib libxcb-xkb.so.1 libxcb-xkb1
+patchelf --set-rpath '$ORIGIN/../lib' "$appdir/usr/bin/tasker"
+patchelf --set-rpath '$ORIGIN' "$libdir/libxkbcommon-x11.so.0"
+check_bundled() {
+  local resolved
+  resolved="$(ldd "$1" | awk -v lib="$2" '$1 == lib {print $3}')"
+  [[ -n "$resolved" && "$resolved" -ef "$libdir/$2" ]]
+}
+check_bundled "$appdir/usr/bin/tasker" libxkbcommon-x11.so.0
+check_bundled "$libdir/libxkbcommon-x11.so.0" libxcb-xkb.so.1
+check_bundled "$libdir/libxkbcommon-x11.so.0" libxkbcommon.so.0
 ln -s usr/bin/tasker "$appdir/AppRun"
 ln -s usr/share/applications/tasker.desktop "$appdir/tasker.desktop"
 ln -s usr/share/icons/hicolor/scalable/apps/tasker.svg "$appdir/tasker.svg"
@@ -96,4 +118,5 @@ ARCH=x86_64 VERSION="$version" "$work/appimagetool" --appimage-extract-and-run \
   --runtime-file "$work/runtime" "$appdir" "$image"
 chmod +x "$image"
 [[ "$("$image" --appimage-extract-and-run --version)" == "Tasker $version" ]]
+[[ "$(LANGUAGE=ja_JP.UTF-8 "$image" --appimage-extract-and-run --print-language)" == ja ]]
 printf '%s\n' "$image" "$deb" "$rpmfile"
