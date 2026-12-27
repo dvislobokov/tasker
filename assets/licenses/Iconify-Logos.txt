@@ -1,0 +1,4 @@
+Iconify Logos collection, authored by Gil Barbara.
+Source: https://github.com/iconify/iconify-json/tree/master/json/logos
+License: CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
+Brand names and logos remain trademarks of their respective owners; inclusion does not imply endorsement.

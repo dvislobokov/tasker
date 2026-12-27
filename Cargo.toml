@@ -1,0 +1,73 @@
+[package]
+name = "tasker"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Native process, service and resource monitor for Windows, Linux and macOS"
+publish = false
+
+[features]
+default = ["desktop"]
+desktop = ["dep:gpui", "dep:include_dir", "dep:unicode-segmentation"]
+
+[dependencies]
+anyhow = "1"
+async-channel = "2"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+gpui = { version = "=0.2.2", optional = true }
+include_dir = { version = "0.7", optional = true }
+netstat2 = "0.11"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sysinfo = { version = "0.40", default-features = false, features = ["system", "network", "user", "disk"] }
+unicode-segmentation = { version = "1", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+png = "0.18"
+roxmltree = "0.21"
+winreg = "0.56"
+wmi = { version = "0.18", default-features = false }
+windows = { version = "0.61", features = ["Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }
+windows-sys = { version = "0.61", features = [
+    "Wdk_System_SystemInformation",
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_EventLog",
+    "Win32_System_Performance",
+    "Win32_System_Services",
+    "Win32_System_Threading",
+    "Win32_System_WindowsProgramming",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+nvml-wrapper = "0.12"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+core-foundation = "0.10"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.61", features = ["Win32_UI_HiDpi"] }
+
+[patch.crates-io]
+# Local platform fixes for the Windows, X11 and macOS titlebars.
+gpui = { path = "vendor/gpui" }
+# GPUI -> gpui_http_client -> zed-async-tar still requires the 0.2 API.
+xattr = { path = "vendor/xattr" }
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = "debuginfo"
+

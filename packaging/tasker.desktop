@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Tasker
+Comment=Monitor processes, resources and services
+Comment[ru]=Диспетчер процессов, ресурсов и служб
+Exec=tasker
+Icon=tasker
+Terminal=false
+Categories=System;Monitor;
+StartupWMClass=org.tasker.Tasker
