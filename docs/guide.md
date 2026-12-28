@@ -12,6 +12,8 @@
 
 On Windows, choose one installation method. Setup installs in `%LOCALAPPDATA%\Programs\Tasker` by default and offers a desktop shortcut. The MSI installs in `%ProgramFiles%\Tasker` and requires administrator rights. Both add a Start menu shortcut. To switch between them, uninstall Tasker in **Settings → Apps** first.
 
+If an older taskbar pin stops working after an MSI update, unpin it. Open `%ProgramFiles%\Tasker\Tasker.exe`, right-click the running Tasker icon and choose **Pin to taskbar**.
+
 For a portable Linux copy, make the AppImage executable.
 
 ```sh

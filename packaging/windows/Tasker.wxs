@@ -8,6 +8,9 @@
     <MediaTemplate EmbedCab="yes" />
     <Icon Id="Tasker.ico" SourceFile="$(var.TaskerIcon)" />
     <Property Id="ARPPRODUCTICON" Value="Tasker.ico" />
+    <!-- Keep the feature shortcut in the machine-wide file component. Resolve it to
+         Tasker.exe at install time so pinned copies never depend on a ProductCode. -->
+    <Property Id="DISABLEADVTSHORTCUTS" Value="1" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/dvislobokov/tasker" />
     <Property Id="ARPHELPLINK" Value="https://github.com/dvislobokov/tasker/issues" />
 
@@ -17,7 +20,7 @@
           <Component Id="TaskerApplication" Guid="*" Win64="yes">
             <File Id="TaskerExe" Name="Tasker.exe" Source="$(var.TaskerExe)" KeyPath="yes">
               <Shortcut Id="TaskerStart" Directory="ProgramMenuFolder" Name="Tasker"
-                        Advertise="yes" WorkingDirectory="INSTALLFOLDER" Icon="Tasker.ico" />
+                        Advertise="yes" WorkingDirectory="INSTALLFOLDER" />
             </File>
           </Component>
         </Directory>

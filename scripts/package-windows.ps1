@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [string]$SourceDir = "$PSScriptRoot\..\dist\Tasker-Windows-x86_64",
-    [string]$OutputDir = "$PSScriptRoot\..\dist"
+    [string]$OutputDir = "$PSScriptRoot\..\dist",
+    [switch]$MsiOnly
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -20,7 +21,9 @@ function Find-PackagingTool([string]$Name, [string[]]$Directories) {
 $programs = [Environment]::GetFolderPath('ProgramFilesX86')
 $wixDirs = @("$programs\WiX Toolset v3.14\bin")
 if ($env:WIX) { $wixDirs += (Join-Path $env:WIX 'bin') }
-$iscc = Find-PackagingTool 'ISCC.exe' @("$programs\Inno Setup 6", "$env:LOCALAPPDATA\Programs\Inno Setup 6")
+if (!$MsiOnly) {
+    $iscc = Find-PackagingTool 'ISCC.exe' @("$programs\Inno Setup 6", "$env:LOCALAPPDATA\Programs\Inno Setup 6")
+}
 $heat = Find-PackagingTool 'heat.exe' $wixDirs
 $candle = Find-PackagingTool 'candle.exe' $wixDirs
 $light = Find-PackagingTool 'light.exe' $wixDirs
@@ -57,9 +60,11 @@ try {
     }
     Get-ChildItem -LiteralPath $source -File -Filter 'README.*.md' | Copy-Item -Destination $support
     $defines = @("TaskerVersion=$version", "TaskerExe=$exe", "TaskerIcon=$icon", "SupportDir=$support")
-    $innoArgs = $defines | ForEach-Object { "/D$_" }
-    & $iscc /Q "/O$output" @innoArgs "$definitions\Tasker.iss"
-    if ($LASTEXITCODE) { throw "Inno Setup failed ($LASTEXITCODE)" }
+    if (!$MsiOnly) {
+        $innoArgs = $defines | ForEach-Object { "/D$_" }
+        & $iscc /Q "/O$output" @innoArgs "$definitions\Tasker.iss"
+        if ($LASTEXITCODE) { throw "Inno Setup failed ($LASTEXITCODE)" }
+    }
 
     # Generate stable component GUIDs from installation paths for the shared docs, icons and licenses.
     & $heat dir $support -nologo -scom -sreg -sfrag -srd -ag -cg SupportFiles -dr INSTALLFOLDER -var var.SupportDir -out Support.wxs

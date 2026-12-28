@@ -35,6 +35,8 @@ The script reads the x64 executable and supporting files from `dist/Tasker-Windo
 
 Keep the Inno Setup `AppId` and WiX `UpgradeCode` stable across releases. Both formats create a Start menu entry and support removal from Windows Settings. The packages are unsigned.
 
+Use `-MsiOnly` to build just the MSI with WiX. Keep [DISABLEADVTSHORTCUTS](https://learn.microsoft.com/en-us/windows/win32/msi/disableadvtshortcuts) set in the package. Windows Installer then creates a direct link to `Tasker.exe` that uses the embedded icon. The installer test saves a copy of that link, upgrades to a different `ProductCode` and launches Tasker through the saved copy.
+
 ## Linux x86-64
 
 On Ubuntu, install the build dependencies and the tools for all three packages.
