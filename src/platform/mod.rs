@@ -100,10 +100,20 @@ pub fn launch(program: &str) -> Result<u32> {
 
 #[cfg(unix)]
 pub(crate) fn output(command: &mut Command) -> Result<String> {
-    let result = command
+    let result = run_command(command)?;
+    command_result(command, result)
+}
+
+#[cfg(unix)]
+fn run_command(command: &mut Command) -> Result<std::process::Output> {
+    command
         .stdin(Stdio::null())
         .output()
-        .with_context(|| tr::launch_failed(command.get_program().to_string_lossy()))?;
+        .with_context(|| tr::launch_failed(command.get_program().to_string_lossy()))
+}
+
+#[cfg(unix)]
+fn command_result(command: &Command, result: std::process::Output) -> Result<String> {
     if !result.status.success() {
         let detail = String::from_utf8_lossy(&result.stderr)
             .trim()
@@ -122,6 +132,17 @@ pub(crate) fn output(command: &mut Command) -> Result<String> {
     Ok(String::from_utf8_lossy(&result.stdout)
         .trim_start_matches('\u{feff}')
         .to_owned())
+}
+
+#[cfg(any(windows, target_os = "linux"))]
+fn service_verb(action: ServiceAction) -> &'static str {
+    match action {
+        ServiceAction::Start => "start",
+        ServiceAction::Stop => "stop",
+        ServiceAction::Restart => "restart",
+        ServiceAction::Automatic(true) => "enable",
+        ServiceAction::Automatic(false) => "disable",
+    }
 }
 
 pub fn protect_service(name: &str) -> bool {

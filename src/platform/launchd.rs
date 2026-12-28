@@ -5,6 +5,9 @@ use chrono::DateTime;
 use serde_json::Value;
 use std::collections::HashSet;
 
+#[cfg(unix)]
+pub(super) mod control;
+
 pub(super) fn disabled_jobs(text: &str) -> HashSet<String> {
     text.lines()
         .filter_map(|line| {
@@ -21,7 +24,7 @@ pub(super) fn protected_job(name: &str) -> bool {
         || name.starts_with('-')
         || name.contains('/')
         || name.chars().any(char::is_control)
-        || name.is_empty()
+        || name.trim().is_empty()
 }
 
 pub(super) fn jobs(text: &str, domain: &str, disabled: Option<&HashSet<String>>) -> Vec<Service> {

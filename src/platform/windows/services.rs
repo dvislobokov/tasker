@@ -6,7 +6,13 @@ use anyhow::{Context, Result, bail, ensure};
 use std::io;
 use std::ptr::{null, null_mut};
 use std::time::{Duration, Instant};
-use windows_sys::Win32::{Foundation::ERROR_MORE_DATA, System::Services::*};
+use windows_sys::Win32::{
+    Foundation::{ERROR_CANCELLED, ERROR_MORE_DATA, ERROR_TIMEOUT},
+    System::Services::*,
+};
+
+mod elevation;
+pub use elevation::{SERVICE_HELPER, run_service_helper};
 
 struct Sc(SC_HANDLE);
 impl Sc {
@@ -148,10 +154,45 @@ pub fn services() -> Result<Vec<Service>> {
 }
 
 pub fn service_action(name: &str, action: ServiceAction) -> Result<()> {
-    ensure!(
-        !protect_service(name) && !name.contains('\0'),
-        tr::system_service_denied()
-    );
+    ensure!(valid_service(name), tr::system_service_denied());
+    // Acquire every right up front. Never replay a restart that already sent STOP.
+    match open_for_action(name, action) {
+        Ok(service) => service_result(control(&service, action)),
+        Err(err) => on_open_failure(err, elevation::is_elevated, || elevation::run(name, action)),
+    }
+}
+
+fn on_open_failure(
+    err: io::Error,
+    is_elevated: impl FnOnce() -> io::Result<bool>,
+    prompt: impl FnOnce() -> io::Result<()>,
+) -> Result<()> {
+    if elevation::access_denied(&err) && !is_elevated()? {
+        service_result(prompt())
+    } else {
+        Err(err).context(tr::service_open_failed())
+    }
+}
+
+fn service_result(result: io::Result<()>) -> Result<()> {
+    match result {
+        Err(err) if err.raw_os_error() == Some(ERROR_CANCELLED as i32) => {
+            bail!(tr::authorization_cancelled())
+        }
+        Err(err) if err.raw_os_error() == Some(ERROR_TIMEOUT as i32) => bail!(tr::stop_timeout()),
+        other => Ok(other?),
+    }
+}
+
+fn valid_service(name: &str) -> bool {
+    !name.trim().is_empty()
+        && !protect_service(name.trim())
+        && !name.contains(['\\', '/', '"'])
+        && !name.chars().any(char::is_control)
+        && name.encode_utf16().count() <= 256
+}
+
+fn open_for_action(name: &str, action: ServiceAction) -> io::Result<Sc> {
     let sc = Sc::new(unsafe { OpenSCManagerW(null(), null(), SC_MANAGER_CONNECT) })?;
     let access = match action {
         ServiceAction::Start => SERVICE_START,
@@ -159,12 +200,13 @@ pub fn service_action(name: &str, action: ServiceAction) -> Result<()> {
         ServiceAction::Restart => SERVICE_STOP | SERVICE_START | SERVICE_QUERY_STATUS,
         ServiceAction::Automatic(_) => SERVICE_CHANGE_CONFIG,
     };
-    let s = sc
-        .service(name, access)
-        .context(tr::service_open_failed())?;
-    let check = |ok: i32| -> Result<()> {
+    sc.service(name, access)
+}
+
+fn control(s: &Sc, action: ServiceAction) -> io::Result<()> {
+    let check = |ok: i32| -> io::Result<()> {
         if ok == 0 {
-            Err(io::Error::last_os_error().into())
+            Err(io::Error::last_os_error())
         } else {
             Ok(())
         }
@@ -197,7 +239,7 @@ pub fn service_action(name: &str, action: ServiceAction) -> Result<()> {
                 let start = Instant::now();
                 while status.dwCurrentState != SERVICE_STOPPED {
                     if start.elapsed() > Duration::from_secs(30) {
-                        bail!(tr::stop_timeout());
+                        return Err(io::Error::from_raw_os_error(ERROR_TIMEOUT as i32));
                     }
                     std::thread::sleep(Duration::from_millis(200));
                     check(QueryServiceStatus(s.0, &mut status))?;

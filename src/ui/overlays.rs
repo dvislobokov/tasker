@@ -321,7 +321,12 @@ fn confirmation(action: &Confirm) -> (&'static str, String, &'static str, bool) 
             let warning = if danger { tr::service_warning() } else { "" };
             (
                 title,
-                format!("{} · {}{warning}", s.title, s.name),
+                format!(
+                    "{} · {}{warning}\n{}",
+                    s.title,
+                    s.name,
+                    tr::service_authorization()
+                ),
                 button,
                 danger,
             )

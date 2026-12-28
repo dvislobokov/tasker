@@ -91,22 +91,41 @@ pub fn services() -> Result<Vec<Service>> {
     Ok(list)
 }
 
-pub fn service_action(name: &str, action: ServiceAction) -> Result<()> {
+fn service_command(name: &str, action: ServiceAction) -> Result<Command> {
     ensure!(
-        name.ends_with(".service")
+        name.len() > ".service".len()
+            && name.ends_with(".service")
             && !protect_service(name)
-            && !name.contains(['*', '?', '[', '/']),
+            && !name.contains(['*', '?', '[', ']', '/'])
+            && !name.chars().any(|c| c.is_control() || c.is_whitespace()),
         tr::cannot_modify_service()
     );
-    let verb = match action {
-        ServiceAction::Start => "start",
-        ServiceAction::Stop => "stop",
-        ServiceAction::Restart => "restart",
-        ServiceAction::Automatic(true) => "enable",
-        ServiceAction::Automatic(false) => "disable",
-    };
-    output(Command::new("systemctl").args(["--no-ask-password", verb, "--", name]))?;
-    Ok(())
+    // Let systemd authorize the exact operation through the session's polkit agent.
+    let mut command = Command::new("systemctl");
+    command.args([
+        "--system",
+        "--no-pager",
+        super::service_verb(action),
+        "--",
+        name,
+    ]);
+    Ok(command)
+}
+
+pub fn service_action(name: &str, action: ServiceAction) -> Result<()> {
+    let mut command = service_command(name, action)?;
+    let result = super::run_command(&mut command)?;
+    if !result.status.success() {
+        let detail = String::from_utf8_lossy(&result.stderr);
+        if detail.contains("Interactive authentication required")
+            || detail.contains("No authentication agent")
+        {
+            return super::command_result(&command, result)
+                .map(drop)
+                .context(tr::polkit_agent_required());
+        }
+    }
+    super::command_result(&command, result).map(drop)
 }
 
 fn parse_event(line: &str) -> Option<Event> {
@@ -273,6 +292,46 @@ pub fn set_startup(item: &Startup, on: bool) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn service_commands_allow_interactive_polkit_for_one_unit() {
+        for (action, verb) in [
+            (ServiceAction::Start, "start"),
+            (ServiceAction::Stop, "stop"),
+            (ServiceAction::Restart, "restart"),
+            (ServiceAction::Automatic(true), "enable"),
+            (ServiceAction::Automatic(false), "disable"),
+        ] {
+            let unit = r"example@dev\x2d1.service";
+            let command = service_command(unit, action).unwrap();
+            assert_eq!(command.get_program(), "systemctl");
+            assert!(
+                command
+                    .get_args()
+                    .eq(["--system", "--no-pager", verb, "--", unit])
+            );
+        }
+    }
+
+    #[test]
+    fn protected_and_ambiguous_units_never_reach_polkit() {
+        for unit in [
+            "dbus.service",
+            "systemd-logind.service",
+            "*.service",
+            "a?.service",
+            "[ab].service",
+            "../example.service",
+            "a\nb.service",
+            "other.socket",
+            ".service",
+        ] {
+            assert!(
+                service_command(unit, ServiceAction::Stop).is_err(),
+                "{unit}"
+            );
+        }
+    }
+
     #[test]
     fn units_preserve_description_and_pid() {
         let rows = parse_units(

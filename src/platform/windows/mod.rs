@@ -7,7 +7,7 @@ mod startup;
 
 pub use icons::{ProgramIcon, program_icon};
 pub use journal::events;
-pub use services::{service_action, services};
+pub use services::{SERVICE_HELPER, run_service_helper, service_action, services};
 pub use startup::{set_startup, startup};
 
 use super::{ProcessFacts, critical_name};

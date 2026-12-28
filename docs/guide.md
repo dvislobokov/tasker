@@ -76,7 +76,9 @@ Select an adapter above the graph to switch its history. On Windows, Tasker show
 
 ## Services and logs
 
-Open **Services** to inspect a service, its status and recent events. Starting, stopping, restarting or changing automatic startup can require additional privileges. The app uses your existing permissions.
+Open **Services** to inspect a service, its status and recent events. Confirm a start, stop, restart or startup change in Tasker. If additional rights are needed, Windows uses UAC, Linux uses the desktop's polkit agent and macOS requests administrator approval for the selected user agent. Enter credentials only in the system dialog. Tasker refreshes the service list after the request, including when you cancel.
+
+On macOS, a job configured with `KeepAlive` can start again after a stop. If Linux reports that interactive authentication is required, check that a polkit agent is running in your desktop session.
 
 Open **Logs** to see up to 200 accessible events. Filter by service, severity or text, then export the selection as UTF-8. Windows reads the System and Application event logs. Linux uses systemd and journald. On macOS, Tasker reads the current user's launchd services and queries Unified Log.
 

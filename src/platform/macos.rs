@@ -9,8 +9,12 @@ use std::collections::{HashSet, VecDeque};
 use std::io::{BufRead, BufReader};
 use std::process::{Command, Stdio};
 
+fn user_id() -> u32 {
+    unsafe { libc::geteuid() }
+}
+
 fn domain() -> String {
-    format!("gui/{}", unsafe { libc::geteuid() })
+    format!("gui/{}", user_id())
 }
 fn launchctl(args: &[&str]) -> Result<String> {
     output(Command::new("/bin/launchctl").args(args))
@@ -28,17 +32,7 @@ pub fn services() -> Result<Vec<Service>> {
 }
 
 pub fn service_action(name: &str, action: ServiceAction) -> Result<()> {
-    ensure!(!protected_job(name), tr::protected_service());
-    let target = format!("{}/{name}", domain());
-    match action {
-        ServiceAction::Start => launchctl(&["kickstart", &target])?,
-        ServiceAction::Stop => launchctl(&["stop", name])?,
-        ServiceAction::Restart => launchctl(&["kickstart", "-k", &target])?,
-        ServiceAction::Automatic(yes) => {
-            launchctl(&[if yes { "enable" } else { "disable" }, &target])?
-        }
-    };
-    Ok(())
+    super::launchd::control::execute(user_id(), name, action, super::run_command)
 }
 
 pub fn events(service: Option<&Service>) -> Result<Vec<Event>> {
