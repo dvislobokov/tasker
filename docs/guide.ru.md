@@ -8,7 +8,7 @@
 
 В Windows выберите установщик или переносимый ZIP. В Linux запустите AppImage или установите пакет для своей системы. Шрифты, значки и стили встроены в программу. Для работы нужен локальный графический сеанс.
 
-[Скачать Tasker для своей системы](https://github.com/dvislobokov/tasker/releases/latest) · [Что нового](releases/0.2.0.md) · [Сборка и проверки](../build.md)
+[Скачать Tasker для своей системы](https://github.com/dvislobokov/tasker/releases/latest) · [Что нового](releases/0.2.1.md) · [Сборка и проверки](../build.md)
 
 Для сборки из исходников используйте стабильный Rust не ниже 1.95 и сохранённый `Cargo.lock`. Команда `tasker --version` выводит номер версии без открытия окна.
 
@@ -39,7 +39,7 @@
 
 Оба установщика добавляют ярлык в меню «Пуск». Чтобы сменить тип установки, сначала удалите Tasker через «Параметры → Приложения».
 
-Цифровой подписи у пакетов Windows нет. В PowerShell проверьте файл командой `Get-FileHash .\Tasker-Windows-x86_64-Setup.exe`. Сверьте результат с контрольной суммой файла из того же выпуска. [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/download/v0.2.0/SHA256SUMS.txt).
+Цифровой подписи у пакетов Windows нет. В PowerShell проверьте файл командой `Get-FileHash .\Tasker-Windows-x86_64-Setup.exe`. Сверьте результат с контрольной суммой файла из того же выпуска. [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/download/v0.2.1/SHA256SUMS.txt).
 
 Для сборки из исходников установите инструменты MSVC для C++ и Windows SDK. В PowerShell из корня проекта выполните
 
@@ -56,9 +56,9 @@ cargo +stable-x86_64-pc-windows-msvc run --locked --release
 
 ```sh
 # Debian и Ubuntu
-sudo apt install ./tasker_0.2.0_amd64.deb
+sudo apt install ./tasker_0.2.1_amd64.deb
 # Fedora
-sudo dnf install ./tasker-0.2.0-1.x86_64.rpm
+sudo dnf install ./tasker-0.2.1-1.x86_64.rpm
 # AppImage без установки
 chmod +x Tasker-Linux-x86_64.AppImage
 ./Tasker-Linux-x86_64.AppImage

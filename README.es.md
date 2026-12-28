@@ -29,27 +29,27 @@
 <table>
   <tr>
     <td width="430"><img src="assets/apps/windows.png" width="24" height="24" alt="" align="absmiddle">&nbsp;&nbsp;<strong>Windows</strong> · AMD64<br><br>
-      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.0/Tasker-Windows-x86_64-Setup.exe">Instalador EXE</a> &nbsp;·&nbsp;
-      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.0/Tasker-Windows-x86_64.msi">MSI</a> &nbsp;·&nbsp;
-      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.0/Tasker-Windows-x86_64.zip">ZIP portátil</a></td>
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.1/Tasker-Windows-x86_64-Setup.exe">Instalador EXE</a> &nbsp;·&nbsp;
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.1/Tasker-Windows-x86_64.msi">MSI</a> &nbsp;·&nbsp;
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.1/Tasker-Windows-x86_64.zip">ZIP portátil</a></td>
     <td width="430"><img src="assets/apps/linux.png" width="24" height="24" alt="" align="absmiddle">&nbsp;&nbsp;<strong>Linux</strong> · AMD64<br><br>
-      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.0/Tasker-Linux-x86_64.AppImage">AppImage</a> &nbsp;·&nbsp;
-      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.0/tasker_0.2.0_amd64.deb">DEB</a> &nbsp;·&nbsp;
-      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.0/tasker-0.2.0-1.x86_64.rpm">RPM</a></td>
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.1/Tasker-Linux-x86_64.AppImage">AppImage</a> &nbsp;·&nbsp;
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.1/tasker_0.2.1_amd64.deb">DEB</a> &nbsp;·&nbsp;
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.1/tasker-0.2.1-1.x86_64.rpm">RPM</a></td>
   </tr>
   <tr>
     <td width="430"><img src="assets/apps/apple.png" width="24" height="24" alt="" align="absmiddle">&nbsp;&nbsp;<strong>macOS</strong> · Apple Silicon<br><br>
-      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.0/Tasker-macOS-arm64.dmg">ARM64 DMG</a></td>
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.1/Tasker-macOS-arm64.dmg">ARM64 DMG</a></td>
     <td width="430"><img src="assets/apps/apple.png" width="24" height="24" alt="" align="absmiddle">&nbsp;&nbsp;<strong>macOS</strong> · Intel<br><br>
-      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.0/Tasker-macOS-x86_64.dmg">AMD64 DMG</a></td>
+      <a href="https://github.com/dvislobokov/tasker/releases/download/v0.2.1/Tasker-macOS-x86_64.dmg">AMD64 DMG</a></td>
   </tr>
 </table>
 
 En Windows, elige el **instalador EXE** para tu cuenta o el **MSI** para todos los usuarios (requiere permisos de administrador). Para usar Tasker sin instalarlo, descomprime el **ZIP** y abre `Tasker.exe`.
 
-[Notas de la versión (EN)](docs/releases/0.2.0.md) · [Instalación (EN)](docs/guide.md#install) · [GitHub Actions](https://github.com/dvislobokov/tasker/actions/workflows/build.yml)
+[Notas de la versión (EN)](docs/releases/0.2.1.md) · [Instalación (EN)](docs/guide.md#install) · [GitHub Actions](https://github.com/dvislobokov/tasker/actions/workflows/build.yml)
 
-Sumas de verificación SHA-256 · [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/download/v0.2.0/SHA256SUMS.txt)
+Sumas de verificación SHA-256 · [SHA256SUMS.txt](https://github.com/dvislobokov/tasker/releases/download/v0.2.1/SHA256SUMS.txt)
 
 Los paquetes de Windows no tienen firma digital. A partir de la versión 0.2.0, la aplicación para macOS y las imágenes DMG cuentan con firma de Developer ID y notarización de Apple.
 
@@ -57,7 +57,7 @@ Los paquetes de Windows no tienen firma digital. A partir de la versión 0.2.0, 
 
 - **[Procesos](docs/guide.md#processes)** — Despliega Chrome o Docker para ver cada PID, cambia a la vista en árbol para identificar procesos secundarios y fija las aplicaciones que consultas a menudo. [Ver iconos de editores, navegadores y herramientas de desarrollo](docs/screenshots/tools.png).
 - **[Rendimiento](docs/guide.md#performance)** — Consulta el uso de CPU, memoria, disco, red y GPU durante 1, 5 o 15 minutos. Selecciona un proceso para ver su historial.
-- **[Servicios](docs/guide.md#services-and-logs)** — Revisa los últimos eventos de un servicio antes de iniciarlo, detenerlo o reiniciarlo.
+- **[Servicios](docs/guide.md#services-and-logs)** — Revisa los últimos eventos e inicia, detén o reinicia un servicio. Tasker solicita permisos de administrador solo cuando hace falta.
 - **[Red](docs/guide.md#network-and-startup)** — Identifica qué procesos usan los sockets TCP y UDP y compara las velocidades de transferencia de las interfaces de red.
 - **[Inicio](docs/guide.md#network-and-startup)** — Consulta qué aplicaciones se ejecutan al iniciar sesión y activa o desactiva las entradas compatibles.
 - **[Registros](docs/guide.md#services-and-logs)** — Filtra los eventos por servicio, gravedad o texto y exporta los resultados en UTF-8.
@@ -77,7 +77,7 @@ Las capturas muestran la aplicación de escritorio con datos de ejemplo. Las mé
 
 ## Apariencia e idioma
 
-Tasker 0.2.0 usa el tema del sistema al iniciarse y se adapta a sus cambios. En **Ajustes → Tema**, elige **Del sistema**, **Claro** u **Oscuro**. Tasker recuerda tu elección. [Ver los ajustes de tema](docs/screenshots/settings.es.png).
+Tasker usa el tema del sistema al iniciarse y se adapta a sus cambios. En **Ajustes → Tema**, elige **Del sistema**, **Claro** u **Oscuro**. Tasker recuerda tu elección. [Ver los ajustes de tema](docs/screenshots/settings.es.png).
 
 Tasker usa el idioma del sistema al iniciarse. Admite inglés, ruso, español, italiano y japonés. Si no puede detectar el idioma o no lo admite, usa el inglés. Para abrir Tasker en español solo durante una sesión, añade `--language es`.
 
