@@ -39,6 +39,11 @@ fn verify_identity_suspend_resume_and_terminate_only_our_child() -> anyhow::Resu
     let snapshot = monitor.sample();
     let key = snapshot.by_pid(pid).expect("fixture process missing").key;
     assert!(!snapshot.process(key).unwrap().protected);
+    let details = tasker::inspect::details(key)?;
+    assert!(details.started > 0);
+    if let Some(command) = details.command {
+        assert!(command.contains("waiting_fixture"));
+    }
     let stale = ProcessKey {
         started: key.started + 1,
         ..key

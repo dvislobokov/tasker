@@ -17,16 +17,9 @@ install -Dm755 "$bin" "$stage/usr/bin/tasker"
 install -Dm644 packaging/tasker.desktop "$stage/usr/share/applications/tasker.desktop"
 install -Dm644 assets/icons/tasker.svg "$stage/usr/share/icons/hicolor/scalable/apps/tasker.svg"
 sed -i 's/#171d29/#2055d6/' "$stage/usr/share/icons/hicolor/scalable/apps/tasker.svg"
-install -d "$stage/usr/share/doc/tasker/assets/apps" "$stage/usr/share/licenses/tasker"
-install -m644 README*.md build.md "$stage/usr/share/doc/tasker/"
-cp -a docs "$stage/usr/share/doc/tasker/"
-install -m644 assets/apps/{tasker,windows,linux,apple}.png "$stage/usr/share/doc/tasker/assets/apps/"
 licenses="$stage/usr/share/licenses/tasker"
-install -m644 assets/licenses/* "$licenses/"
-install -m644 vendor/gpui/LICENSE-APACHE "$licenses/gpui-APACHE.txt"
-install -m644 vendor/gpui/TASKER.md "$licenses/gpui-changes.md"
-install -m644 vendor/xattr/LICENSE-MIT "$licenses/xattr-MIT.txt"
-install -m644 vendor/xattr/LICENSE-APACHE "$licenses/xattr-APACHE.txt"
+install -d "$licenses"
+python3 scripts/stage-package.py --unix "$licenses"
 desktop-file-validate "$stage/usr/share/applications/tasker.desktop"
 
 # Link-time requirements come from the actual ELF binary. GPUI also loads
@@ -94,8 +87,10 @@ libdir="$appdir/usr/lib"
 bundle_lib() {
   local name="$1" package="$2"
   install -Dm644 "/usr/lib/x86_64-linux-gnu/$name" "$libdir/$name"
-  install -Dm644 "/usr/share/doc/$package/copyright" \
-    "$appdir/usr/share/licenses/tasker/$package.txt"
+  {
+    printf '\n===== %s =====\n\n' "$package"
+    cat "/usr/share/doc/$package/copyright"
+  } >> "$appdir/usr/share/licenses/tasker/THIRD-PARTY-NOTICES.txt"
 }
 bundle_lib libxkbcommon.so.0 libxkbcommon0
 bundle_lib libxkbcommon-x11.so.0 libxkbcommon-x11-0

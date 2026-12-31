@@ -25,7 +25,9 @@ impl Branch {
         self.total.cpu = (self.total.cpu + usage.cpu).min(100.);
         self.total.memory = self.total.memory.saturating_add(usage.memory);
         self.total.disk += usage.disk;
-        self.total.network = self.total.network.zip(usage.network).map(|(a, b)| a + b);
+        if let Some(rate) = usage.network {
+            *self.total.network.get_or_insert(0.) += rate;
+        }
         self.sockets = self.sockets.saturating_add(sockets);
     }
 }
@@ -281,7 +283,12 @@ impl Forest {
                 Sort::Disk => l.total.disk.total().total_cmp(&r.total.disk.total()),
                 Sort::Read => l.total.disk.read.total_cmp(&r.total.disk.read),
                 Sort::Write => l.total.disk.write.total_cmp(&r.total.disk.write),
-                Sort::Network => l.sockets.cmp(&r.sockets),
+                Sort::Network => match (l.total.network, r.total.network) {
+                    (Some(a), Some(b)) => a.total_cmp(&b),
+                    (Some(_), None) => return Ordering::Less,
+                    (None, Some(_)) => return Ordering::Greater,
+                    (None, None) => l.sockets.cmp(&r.sockets),
+                },
                 Sort::Gpu => match (l.total.gpu, r.total.gpu) {
                     (Some(a), Some(b)) => a.total_cmp(&b),
                     (None, Some(_)) => return Ordering::Greater,
@@ -341,6 +348,27 @@ mod tests {
     fn forest(ps: &[Process], view: ProcessView, open: &[usize]) -> Forest {
         let expanded = open.iter().map(|&i| (ps[i].key, true)).collect();
         Forest::build(ps, (0..ps.len()).collect(), view, 0, &expanded, &[])
+    }
+
+    #[test]
+    fn network_counts_measured_children_and_sorts_by_rate_before_socket_count() {
+        let mut ps = vec![
+            process(10, None, "browser"),
+            process(11, Some(10), "helper"),
+            process(12, Some(10), "helper"),
+            process(20, None, "other"),
+            process(30, None, "unknown"),
+        ];
+        ps[1].usage.network = Some(12.);
+        ps[2].usage.network = Some(23.);
+        ps[3].usage.network = Some(17.);
+        ps[3].sockets = 75;
+        ps[4].sockets = 400;
+        let tree = forest(&ps, ProcessView::Tree, &[]);
+        assert_eq!(tree.nodes[0].total.network, Some(35.));
+        assert_eq!(tree.nodes[4].total.network, None);
+        assert_eq!(tree.rows(&ps, Sort::Network, true), [0, 3, 4]);
+        assert_eq!(tree.rows(&ps, Sort::Network, false), [3, 0, 4]);
     }
 
     #[test]

@@ -4,11 +4,16 @@ mod metrics;
 pub(crate) mod pdh;
 mod services;
 mod startup;
+mod tcp;
+
+pub use tcp::{TCP_HELPER, TcpSession, run_tcp_helper};
 
 pub use icons::{ProgramIcon, program_icon};
 pub use journal::events;
 pub use services::{SERVICE_HELPER, run_service_helper, service_action, services};
-pub use startup::{set_startup, startup};
+pub(crate) use startup::StartupTarget;
+pub use startup::shortcut;
+pub use startup::{STARTUP_HELPER, run_startup_helper, set_startup, startup, startup_inventory};
 
 use super::{ProcessFacts, critical_name};
 use crate::data::{Kind, ProcessAction, ProcessKey};

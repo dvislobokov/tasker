@@ -56,10 +56,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Point packaged documentation at this release
-        if: github.ref_type == 'tag' && runner.os != 'macOS'
-        run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} scripts/pin-downloads.py
-
       - name: Check localized README links and screenshots
         if: runner.os == 'Linux'
         run: python3 scripts/check-readmes.py
@@ -73,7 +69,7 @@ jobs:
             libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev \
             libxcb1-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-render0-dev \
             libx11-xcb-dev libzstd-dev libasound2-dev desktop-file-utils \
-            dpkg-dev rpm cpio squashfs-tools patchelf curl ca-certificates
+            dpkg-dev rpm cpio squashfs-tools patchelf curl ca-certificates python3
 
       - name: Check the Metal toolchain
         if: runner.os == 'macOS'
@@ -115,13 +111,14 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $dir = Join-Path $env:RUNNER_TEMP 'tasker-zip'
           Expand-Archive -LiteralPath 'dist\Tasker-Windows-x86_64.zip' -DestinationPath $dir
-          foreach ($page in Get-ChildItem -File 'README*.md') {
-            $copy = Join-Path $dir "Tasker-Windows-x86_64\$($page.Name)"
-            if ((Get-FileHash $copy).Hash -ne (Get-FileHash $page.FullName).Hash) {
-              throw "Unexpected README in the Windows ZIP: $copy"
-            }
+          $payload = Join-Path $dir 'Tasker-Windows-x86_64'
+          $files = @(Get-ChildItem -LiteralPath $dir -File -Recurse -Force)
+          $exe = Join-Path $payload 'Tasker.exe'
+          $notices = Join-Path $payload 'THIRD-PARTY-NOTICES.txt'
+          if ($files.Count -ne 2 -or !(Test-Path -LiteralPath $exe -PathType Leaf) -or
+              (Get-Item -LiteralPath $notices).Length -eq 0) {
+            throw 'The Windows ZIP must contain only Tasker.exe and third-party notices'
           }
-          $exe = Join-Path $dir 'Tasker-Windows-x86_64\Tasker.exe'
           if ((Get-FileHash $exe).Hash -ne (Get-FileHash 'target\release\tasker.exe').Hash) {
             throw 'Unexpected executable in the Windows ZIP'
           }
@@ -145,6 +142,8 @@ jobs:
           app="$volume/Tasker.app"
           codesign --verify --strict "$app"
           test -s "$app/Contents/Resources/Tasker.icns"
+          test -s "$app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
+          test -z "$(find "$app" -iname '*.md' -print)"
           test "$(lipo -archs "$app/Contents/MacOS/Tasker")" = "$(uname -m)"
           test "$("$app/Contents/MacOS/Tasker" --version)" = "Tasker $TASKER_VERSION"
           test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" = "$TASKER_VERSION"

@@ -11,6 +11,8 @@ version="$(awk -F '"' '/^version = / {print $2; exit}' Cargo.toml)"
 
 verify_app() {
     local app="$1" exe="$1/Contents/MacOS/Tasker" details
+    test -s "$app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
+    test -z "$(find "$app" -iname '*.md' -print)"
     codesign --verify --deep --strict "$app"
     details="$(codesign -dvvv "$app" 2>&1)"
     grep -q '^Authority=Developer ID Application:' <<< "$details"

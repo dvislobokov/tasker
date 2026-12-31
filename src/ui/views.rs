@@ -460,11 +460,19 @@ impl Tasker {
 impl Tasker {
     pub(super) fn startup_view(&self, cx: &mut Context<Self>) -> Div {
         let width = self.layout.content;
-        let tight = width < 810.;
-        let tools = toolbar()
-            .child(self.tabs(&[tr::all(), tr::enabled(), tr::disabled()], cx))
-            .child(spacer())
-            .when(!tight, |d| {
+        let tight = width < if cfg!(windows) { 1010. } else { 810. };
+        #[cfg(windows)]
+        let tabs = [
+            tr::applications(),
+            tr::enabled(),
+            tr::disabled(),
+            tr::startup_scheduler(),
+        ];
+        #[cfg(not(windows))]
+        let tabs = [tr::all(), tr::enabled(), tr::disabled()];
+        let tools = toolbar().child(self.tabs(&tabs, cx)).child(spacer()).when(
+            !tight && self.tab != 3,
+            |d| {
                 d.child(hint(if cfg!(windows) {
                     tr::registry_startup()
                 } else if cfg!(target_os = "macos") {
@@ -472,15 +480,39 @@ impl Tasker {
                 } else {
                     "XDG Autostart"
                 }))
-            });
-        let name_width = (width * 0.28).round();
+            },
+        );
+        let name_width = (width * 0.28).max(236.).round();
         let source_width = (width * 0.19).max(150.).round();
         let header = table_header()
             .child(cell(name_width, false).child(tr::application()))
             .child(cell(source_width, false).child(tr::source()))
             .child(grow_cell().child(tr::command_path()))
             .child(cell(148., true).child(tr::startup()));
-        let body = col().flex_1().overflow_hidden().child(tools).child(header);
+        let unavailable = self
+            .startup_unavailable
+            .iter()
+            .filter(|s| (s.as_str() == tr::startup_scheduler()) == (self.tab == 3))
+            .cloned()
+            .collect::<Vec<_>>();
+        let body = col()
+            .flex_1()
+            .overflow_hidden()
+            .child(tools)
+            .when(!unavailable.is_empty(), |d| {
+                d.child(
+                    row()
+                        .gap(px(8.))
+                        .pb(px(10.))
+                        .child(icon("circle-alert", 14., WARN))
+                        .child(label(
+                            tr::startup_partial(unavailable.join(", ")),
+                            13.,
+                            SECOND,
+                        )),
+                )
+            })
+            .child(header);
         if let Some(err) = &self.startup_error {
             return body.child(empty(
                 "circle-alert",
@@ -508,12 +540,20 @@ impl Tasker {
                         this.rows.get(index).map(|i| {
                             let s = &this.startups[*i];
                             let text = if s.enabled { tr::on() } else { tr::off() };
+                            #[cfg(windows)]
+                            let known = s.known_state();
+                            #[cfg(not(windows))]
+                            let known = true;
                             let mut control = cell(148., true).gap(px(10.)).child(label(
-                                text,
+                                if known { text } else { tr::unknown() },
                                 13.,
-                                if s.enabled { INK } else { MUTED },
+                                if known && s.enabled { INK } else { MUTED },
                             ));
                             if s.editable {
+                                #[cfg(windows)]
+                                if s.may_require_admin() {
+                                    control = control.child(icon("shield", 14., MUTED));
+                                }
                                 control = control.child(this.click(
                                     ("auto", *i),
                                     toggle(s.enabled),
@@ -523,21 +563,17 @@ impl Tasker {
                             } else {
                                 control = control
                                     .child(icon("lock", 14., MUTED))
-                                    .child(toggle(s.enabled).opacity(0.55));
+                                    .when(known, |d| d.child(toggle(s.enabled).opacity(0.55)));
                             }
+                            let name = cell(name_width, false)
+                                .gap(px(12.))
+                                .child(this.startup_icon(s, 20.))
+                                .child(clipped(s.name.clone(), 14., INK).flex_1());
+                            #[cfg(windows)]
+                            let name = name
+                                .when(s.missing_file, |d| d.child(icon("circle-alert", 14., WARN)));
                             let item = table_row(if this.prefs.compact { 40. } else { 52. }, false)
-                                .child(
-                                    cell(name_width, false)
-                                        .gap(px(12.))
-                                        .child(
-                                            tasker::monitor::startup_logo(&s.name, &s.command)
-                                                .map_or_else(
-                                                    || generic_icon(&s.name, 20.),
-                                                    |key| logo(key, 20.),
-                                                ),
-                                        )
-                                        .child(clipped(s.name.clone(), 14., INK).flex_1()),
-                                )
+                                .child(name)
                                 .child(cell(source_width, false).child(label(
                                     s.source.clone(),
                                     13.,
@@ -559,6 +595,117 @@ impl Tasker {
         .track_scroll(self.scroll.clone())
         .size_full();
         body.child(self.list_frame(list, &self.scroll, cx))
+    }
+
+    fn process_traffic(&self, cx: &mut Context<Self>) -> Div {
+        let width = (self.layout.content * 0.16).clamp(118., 180.);
+        let mut panel = col().flex_1().overflow_hidden();
+        let detailed = self.layout.content >= 810.;
+        #[cfg(windows)]
+        if self.tcp.is_some() || self.sample.transfer_warning == Some(tr::tcp_admin()) {
+            let (title, action) = if self.tcp.is_some() {
+                (tr::tcp_disable(), Cmd::StopTcp)
+            } else {
+                (
+                    tr::tcp_enable(),
+                    Cmd::Modal(Modal::Confirm(Confirm::EnableTcp)),
+                )
+            };
+            panel = panel.child(
+                row()
+                    .gap(px(14.))
+                    .mb(px(12.))
+                    .flex_shrink_0()
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_size(px(12.))
+                            .line_height(px(18.))
+                            .text_color(SECOND.rgb())
+                            .child(if self.tcp.is_some() {
+                                tr::traffic_tcp()
+                            } else {
+                                tr::tcp_admin()
+                            }),
+                    )
+                    .child(self.click(
+                        "tcp-access",
+                        button("shield", title, Tone::Normal),
+                        action,
+                        cx,
+                    )),
+            );
+        }
+        let mut head = table_header()
+            .child(grow_cell().child(tr::application()))
+            .child(cell(84., true).child("PID"));
+        if detailed {
+            head = head.child(cell(width, true).child(tr::connections()));
+        }
+        for title in [tr::receive(), tr::send(), tr::network()] {
+            head = head.child(cell(width, true).child(title));
+        }
+        panel = panel.child(head);
+        if self.rows.is_empty() {
+            if !self.query.is_empty() {
+                return panel.child(empty("search", tr::no_results(), tr::change_search()));
+            }
+            let message = self
+                .sample
+                .socket_error
+                .as_deref()
+                .or(self
+                    .sample
+                    .transfer_warning
+                    .filter(|&s| s != tr::tcp_admin()))
+                .unwrap_or(if cfg!(target_os = "macos") {
+                    tr::collecting()
+                } else {
+                    tr::traffic_tcp()
+                });
+            return panel.child(empty("network", tr::traffic_pending(), message.to_owned()));
+        }
+        let list = uniform_list(
+            "network-processes",
+            self.rows.len(),
+            cx.processor(move |this, range: std::ops::Range<usize>, _, cx| {
+                range
+                    .filter_map(|row| {
+                        let p = this.sample.processes.get(*this.rows.get(row)?)?;
+                        let rate = this.sample.transfers.get(&p.key)?;
+                        let mut item = table_row(if this.prefs.compact { 36. } else { 44. }, false)
+                            .child(grow_cell().child(this.process_label(p)))
+                            .child(cell(84., true).child(hint(p.key.pid.to_string())));
+                        if detailed {
+                            item = item.child(cell(width, true).child(hint(p.sockets.to_string())));
+                        }
+                        for value in [rate.received, rate.sent, rate.received + rate.sent] {
+                            item = item.child(cell(width, true).child(label(
+                                io_speed(value),
+                                13.,
+                                INK,
+                            )));
+                        }
+                        Some(this.click(
+                            ("traffic-row", p.key.pid as usize),
+                            item,
+                            Cmd::Modal(Modal::Process(p.key)),
+                            cx,
+                        ))
+                    })
+                    .collect::<Vec<_>>()
+            }),
+        );
+        let list = list.track_scroll(self.scroll.clone()).size_full();
+        panel = panel.child(self.list_frame(list, &self.scroll, cx));
+        if let Some(warning) = self.sample.transfer_warning {
+            if warning != tr::tcp_admin() {
+                panel = panel.child(hint(warning).my(px(6.)));
+            }
+        } else if !cfg!(target_os = "macos") {
+            panel = panel.child(hint(tr::traffic_tcp()).my(px(6.)));
+        }
+        panel
     }
 
     pub(super) fn network(&self, cx: &mut Context<Self>) -> Div {
@@ -626,7 +773,7 @@ impl Tasker {
         let names: &[&str] = if self.socket_pid.is_some() {
             &[tr::all(), "TCP", "UDP"]
         } else {
-            &[tr::all(), "TCP", "UDP", tr::interfaces()]
+            &[tr::all(), "TCP", "UDP", tr::interfaces(), tr::processes()]
         };
         let mut tools = toolbar().child(self.tabs(names, cx)).child(spacer());
         if let Some(key) = self.socket_pid {
@@ -650,8 +797,16 @@ impl Tasker {
                     cx,
                 ),
             );
-        } else {
+        } else if !compact && self.tab != 4 {
             tools = tools.child(hint(tr::socket_families()));
+        }
+        if self.tab == 4 {
+            return col()
+                .flex_1()
+                .overflow_hidden()
+                .child(stats)
+                .child(tools)
+                .child(self.process_traffic(cx));
         }
         if self.tab == 3 {
             let width = (w * 0.15).round().max(112.);

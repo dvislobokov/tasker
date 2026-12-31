@@ -737,6 +737,13 @@ impl X11Client {
 
     fn handle_event(&self, event: Event) -> Option<()> {
         match event {
+            // An external XDestroyWindow bypasses WM_DELETE_WINDOW. Only act
+            // on a server notification, never on a synthetic SendEvent.
+            Event::DestroyNotify(event) if event.response_type & 0x80 == 0 => {
+                let window = self.get_window(event.window)?;
+                window.state.borrow_mut().destroyed = true;
+                window.close();
+            }
             Event::UnmapNotify(event) => {
                 let mut state = self.0.borrow_mut();
                 if let Some(window_ref) = state.windows.get_mut(&event.window) {
@@ -1604,6 +1611,11 @@ impl LinuxClient for X11Client {
             return;
         };
 
+        // A checked MapWindow request during startup can leave MapNotify and
+        // Expose in XCB's queue with no bytes left on the socket. Start the
+        // refresh loop even when there is no subsequent window-manager input.
+        let connection = self.0.borrow().xcb_connection.clone();
+        self.process_x11_events(&connection).log_err();
         event_loop.run(None, &mut self.clone(), |_| {}).log_err();
     }
 

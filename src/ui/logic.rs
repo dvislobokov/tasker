@@ -37,7 +37,7 @@ impl Tasker {
     }
     pub(super) fn rebuild(&mut self) {
         self.rows.clear();
-        self.counts = [0; 4];
+        self.counts = [0; 5];
         let query = &self.query;
         let mut push = |index: usize, group: usize| {
             self.counts[0] += 1;
@@ -83,7 +83,7 @@ impl Tasker {
                     &self.expanded,
                     &self.sample.gpus,
                 );
-                self.counts = self.forest.counts;
+                self.counts[..4].copy_from_slice(&self.forest.counts);
                 self.rows = self.forest.rows(processes, self.sort, self.descending);
                 if self
                     .selected
@@ -150,12 +150,35 @@ impl Tasker {
             }
             Page::Startup => {
                 for (i, item) in self.startups.iter().enumerate() {
-                    if query.is_empty()
-                        || item.name.to_lowercase().contains(query)
-                        || item.command.to_lowercase().contains(query)
-                        || item.source.to_lowercase().contains(query)
+                    if !query.is_empty()
+                        && !item.name.to_lowercase().contains(query)
+                        && !item.key.to_lowercase().contains(query)
+                        && !item.command.to_lowercase().contains(query)
+                        && !item.source.to_lowercase().contains(query)
                     {
-                        push(i, if item.enabled { 1 } else { 2 });
+                        continue;
+                    }
+                    // Separate scheduler jobs from the app counts in Windows Task Manager.
+                    #[cfg(windows)]
+                    if item.scheduled() {
+                        self.counts[3] += 1;
+                        if self.tab == 3 {
+                            self.rows.push(i);
+                        }
+                        continue;
+                    }
+                    self.counts[0] += 1;
+                    #[cfg(windows)]
+                    if !item.known_state() {
+                        if self.tab == 0 {
+                            self.rows.push(i);
+                        }
+                        continue;
+                    }
+                    let group = if item.enabled { 1 } else { 2 };
+                    self.counts[group] += 1;
+                    if self.tab == 0 || self.tab == group {
+                        self.rows.push(i);
                     }
                 }
             }
@@ -173,10 +196,34 @@ impl Tasker {
                     }
                 }
             }
+            Page::Environments => {
+                for (i, item) in self.environments.inventory.entries.iter().enumerate() {
+                    if item.matches(query) {
+                        self.rows.push(i);
+                    }
+                }
+            }
             Page::Performance => {}
         }
         if self.page == Page::Network && self.socket_pid.is_none() {
             let query = &self.query;
+            let processes = &self.sample.processes;
+            for (i, p) in processes.iter().enumerate() {
+                if p.usage.network.is_some() && p.matches(query) {
+                    self.counts[4] += 1;
+                    if self.tab == 4 {
+                        self.rows.push(i);
+                    }
+                }
+            }
+            if self.tab == 4 {
+                self.rows.sort_unstable_by(|&a, &b| {
+                    let rate = |i: usize| processes[i].usage.network.unwrap_or_default();
+                    rate(b)
+                        .total_cmp(&rate(a))
+                        .then(processes[a].key.cmp(&processes[b].key))
+                });
+            }
             for (i, n) in self.sample.interfaces.iter().enumerate() {
                 if query.is_empty()
                     || n.name.to_lowercase().contains(query)
@@ -209,8 +256,9 @@ impl Tasker {
         self.last_service_refresh = Instant::now();
         self.workers.request(Job::Services);
     }
-    fn reload(&mut self) {
+    fn reload(&mut self, cx: &mut Context<Self>) {
         match self.page {
+            Page::Environments => self.fetch_environments(cx),
             Page::Services => {
                 self.fetch_services();
                 if self.selected_service.is_some() {
@@ -247,6 +295,11 @@ impl Tasker {
                     }
                 }
                 self.sample = snapshot;
+                #[cfg(windows)]
+                if self.tcp.as_ref().is_some_and(|s| !s.active()) {
+                    self.tcp = None;
+                    self.report(tr::tcp_unavailable(), true, cx);
+                }
                 if !self.expanded.is_empty() {
                     let active = self
                         .sample
@@ -265,6 +318,16 @@ impl Tasker {
                 self.ready = true;
                 self.monitor_error = None;
                 if !self.paused {
+                    if self.page == Page::Environments
+                        && self.modal.is_none()
+                        && !self.busy
+                        && self.environments.due()
+                    {
+                        self.fetch_environments(cx);
+                    }
+                    if matches!(self.modal, Some(Modal::Temperatures)) {
+                        self.refresh_temperatures(false, cx);
+                    }
                     if self.page == Page::Services
                         && self.last_service_refresh.elapsed() >= Duration::from_secs(8)
                     {
@@ -298,9 +361,12 @@ impl Tasker {
             Update::Startup(result) => {
                 self.startup_busy = false;
                 match result {
-                    Ok(rows) => {
-                        self.startups = rows;
+                    Ok(list) => {
+                        self.startups = list.entries;
+                        self.startup_unavailable = list.unavailable;
                         self.startup_error = None;
+                        #[cfg(windows)]
+                        self.load_icons(cx);
                     }
                     Err(err) => self.startup_error = Some(err),
                 }
@@ -327,8 +393,36 @@ impl Tasker {
                     return;
                 }
             }
+            #[cfg(windows)]
+            Update::Shortcut { active, result } => {
+                self.shortcut_active = active;
+                self.shortcut_pending = false;
+                if let Err(message) = result {
+                    self.report(message, true, cx);
+                }
+                if self.page == Page::Startup && !self.startup_busy {
+                    self.startup_busy = true;
+                    self.workers.request(Job::Startup);
+                }
+                return;
+            }
+            #[cfg(windows)]
+            Update::TcpSession(result) => {
+                self.busy = false;
+                match result {
+                    Ok(session) => {
+                        self.tcp = Some(session);
+                        self.workers.refresh();
+                    }
+                    Err(message) => self.report(message, true, cx),
+                }
+                return;
+            }
             Update::Done(result) => {
                 self.busy = false;
+                if self.page == Page::Environments {
+                    self.fetch_environments(cx);
+                }
                 match result {
                     Ok(text) => self.report(text, false, cx),
                     Err(err) => self.report(err, true, cx),
@@ -346,7 +440,7 @@ impl Tasker {
         self.rebuild();
     }
 
-    fn report(&mut self, text: impl Into<String>, error: bool, cx: &mut Context<Self>) {
+    pub(super) fn report(&mut self, text: impl Into<String>, error: bool, cx: &mut Context<Self>) {
         self.notice_id += 1;
         let id = self.notice_id;
         self.notice = Some((text.into(), error, id));
@@ -386,8 +480,11 @@ impl Tasker {
             self.events.clear();
         }
         self.search_for(String::new(), cx);
-        if matches!(page, Page::Services | Page::Journal | Page::Startup) {
-            self.reload();
+        if matches!(
+            page,
+            Page::Services | Page::Journal | Page::Startup | Page::Environments
+        ) {
+            self.reload(cx);
         }
     }
     fn save(&self) {
@@ -457,7 +554,10 @@ impl Tasker {
                 }
                 Job::Process(key, action)
             }
+            #[cfg(windows)]
+            Confirm::EnableTcp => Job::EnableTcp,
             Confirm::Service(item, action) => Job::Service(item.name, action),
+            Confirm::Container(id, _, operation) => Job::Container(id, operation),
             Confirm::Startup(item) => {
                 let on = !item.enabled;
                 Job::SetStartup(item, on)
@@ -475,8 +575,32 @@ impl Tasker {
         cx: &mut Context<Self>,
     ) {
         let old = self.popup.take();
+        if matches!(self.modal, Some(Modal::Environment(_)))
+            && matches!(cmd, Cmd::Close | Cmd::Modal(_))
+        {
+            self.environments.clear_details();
+        }
+        if matches!(self.modal, Some(Modal::Palette)) && !matches!(cmd, Cmd::Modal(Modal::Palette))
+        {
+            self.palette = Default::default();
+        }
+        if matches!(
+            self.modal,
+            Some(Modal::Process(_) | Modal::Temperatures | Modal::FileUsers)
+        ) && matches!(
+            cmd,
+            Cmd::Go(_) | Cmd::ToPid(_) | Cmd::Sockets(_) | Cmd::Compare(_)
+        ) {
+            self.inspection = Default::default();
+        }
         match cmd {
             Cmd::Go(page) => self.go(page, window, cx),
+            Cmd::Backend(backend) => {
+                if self.environments.backend != backend {
+                    self.environments = environments::Environments::new(backend);
+                }
+                self.go(Page::Environments, window, cx);
+            }
             Cmd::Collapse => {
                 self.prefs.collapsed = !self.prefs.collapsed;
                 self.save();
@@ -485,18 +609,24 @@ impl Tasker {
                 self.paused = !self.paused;
                 self.workers.set_interval(self.prefs.interval, self.paused);
                 if !self.paused
-                    && matches!(self.page, Page::Startup | Page::Services | Page::Journal)
+                    && matches!(
+                        self.page,
+                        Page::Startup | Page::Services | Page::Journal | Page::Environments
+                    )
                 {
-                    self.reload();
+                    self.reload(cx);
                 }
             }
-            Cmd::Refresh => self.reload(),
+            Cmd::Refresh => self.reload(cx),
             Cmd::Search => self
                 .search
                 .update(cx, |field, cx| field.select_all(window, cx)),
             Cmd::Clear => self.search_for(String::new(), cx),
             Cmd::Close => {
                 self.modal = None;
+                self.inspection = Default::default();
+                self.program
+                    .update(cx, |field, cx| field.set(String::new(), cx));
                 self.focus.focus(window);
             }
             Cmd::Dismiss => self.notice = None,
@@ -527,12 +657,40 @@ impl Tasker {
             }
             Cmd::Modal(modal) => {
                 self.focus.focus(window);
+                self.inspection = Default::default();
+                match &modal {
+                    #[cfg(windows)]
+                    Modal::Settings if !self.shortcut_pending => {
+                        self.shortcut_pending = true;
+                        self.workers.request(Job::Shortcut(None));
+                    }
+                    Modal::Process(key) => self.inspect_process(*key, cx),
+                    Modal::Temperatures => self.refresh_temperatures(true, cx),
+                    Modal::Environment(id) => self.inspect_environment(id, cx),
+                    _ => {}
+                }
+                if matches!(modal, Modal::Palette) {
+                    self.fetch_services();
+                    if !self.startup_busy {
+                        self.startup_busy = true;
+                        self.workers.request(Job::Startup);
+                    }
+                }
                 if matches!(modal, Modal::Sources) && self.services.is_empty() {
                     self.fetch_services();
                 }
-                if matches!(modal, Modal::Launch | Modal::Sources | Modal::Pins) {
+                if matches!(
+                    modal,
+                    Modal::Launch
+                        | Modal::Sources
+                        | Modal::Pins
+                        | Modal::Palette
+                        | Modal::FileUsers
+                ) {
                     self.program.update(cx, |field, cx| {
                         field.placeholder = match modal {
+                            Modal::Palette => tr::global_placeholder(),
+                            Modal::FileUsers => tr::file_path(),
                             Modal::Sources => tr::service_search(),
                             Modal::Pins => tr::app_search(),
                             _ => tr::program_placeholder(),
@@ -543,9 +701,27 @@ impl Tasker {
                     });
                 }
                 self.modal = Some(modal);
+                if matches!(self.modal, Some(Modal::Palette)) {
+                    self.update_palette(true, cx);
+                }
             }
             Cmd::Accept => self.accept(window, cx),
             Cmd::Choose => self.choose(cx),
+            Cmd::ChooseFile => self.choose_file(cx),
+            Cmd::LookupFile => {
+                let value = self.program.read(cx).text.trim().trim_matches('"');
+                if value.is_empty() {
+                    self.choose_file(cx);
+                } else {
+                    self.inspect_file(value.into(), cx);
+                }
+            }
+            Cmd::InspectFile(path) => {
+                self.focus.focus(window);
+                self.modal = Some(Modal::FileUsers);
+                self.inspect_file(path, cx);
+            }
+            Cmd::ShowArguments => self.inspection.show_arguments = true,
             Cmd::Launch => {
                 let path = self.program.read(cx).text.trim().to_owned();
                 if path.is_empty() {
@@ -610,6 +786,14 @@ impl Tasker {
                 self.rebuild();
                 self.top();
             }
+            #[cfg(windows)]
+            Cmd::Shortcut => {
+                if !self.shortcut_pending {
+                    self.shortcut_pending = true;
+                    self.workers
+                        .request(Job::Shortcut(Some(!self.shortcut_active)));
+                }
+            }
             Cmd::Compact => {
                 self.prefs.compact = !self.prefs.compact;
                 self.save();
@@ -673,14 +857,17 @@ impl Tasker {
                 }
             }
             Cmd::Compare(key) => {
+                self.modal = None;
                 if self.page != Page::Performance {
                     self.go(Page::Performance, window, cx);
+                    if self.metric == Metric::Network
+                        && !key.is_some_and(|k| self.sample.transfers.contains_key(&k))
+                    {
+                        self.metric = Metric::Cpu;
+                    }
                 }
                 self.comparison = key;
                 self.graph_open = true;
-                if self.metric == Metric::Network {
-                    self.metric = Metric::Cpu;
-                }
                 if self.metric == Metric::Disk && key.is_some() {
                     self.drive = None;
                 }
@@ -718,6 +905,10 @@ impl Tasker {
             }
             Cmd::Period(period) => self.period = period,
             Cmd::Graph => self.graph_open = !self.graph_open,
+            #[cfg(windows)]
+            Cmd::StopTcp => {
+                self.tcp = None;
+            }
             Cmd::NetworkGraph => {
                 self.go(Page::Performance, window, cx);
                 self.metric = Metric::Network;
@@ -730,6 +921,16 @@ impl Tasker {
                 self.rebuild();
             }
             Cmd::Service(name) => {
+                if matches!(self.modal, Some(Modal::Palette)) {
+                    self.go(Page::Services, window, cx);
+                    if let Some(position) = self
+                        .rows
+                        .iter()
+                        .position(|&i| self.services[i].name == name)
+                    {
+                        self.scroll.scroll_to_item(position, ScrollStrategy::Center);
+                    }
+                }
                 self.selected_service = Some(name);
                 self.log_level = None;
                 self.rebuild();
@@ -806,19 +1007,37 @@ impl Tasker {
             }
         } else if let Some(dialog) = self.modal.as_ref() {
             match (key, dialog) {
+                ("up" | "down" | "tab", Modal::Palette) => {
+                    self.palette.step(key == "up" || key == "tab" && m.shift);
+                    cx.stop_propagation();
+                    cx.notify();
+                    return;
+                }
+                ("enter", Modal::Palette) if !ev.is_held => {
+                    let Some(action) = self.palette.selected() else {
+                        return;
+                    };
+                    action
+                }
                 ("left" | "right", Modal::Settings) if !ev.is_held => {
                     Cmd::Theme(theme::adjacent(self.prefs.theme, key == "right"))
                 }
                 ("enter", Modal::Settings) if !ev.is_held => Cmd::Close,
+                ("enter", Modal::FileUsers) if !ev.is_held => Cmd::LookupFile,
                 ("enter", Modal::Launch) => Cmd::Launch,
                 ("enter", Modal::Confirm(_)) if !ev.is_held => Cmd::Accept,
                 _ => return,
             }
-        } else if m.alt && key.parse::<usize>().is_ok_and(|i| (1..=6).contains(&i)) {
+        } else if m.alt
+            && key
+                .parse::<usize>()
+                .is_ok_and(|i| (1..=Page::ALL.len()).contains(&i))
+        {
             Cmd::Go(Page::ALL[key.parse::<usize>().unwrap() - 1])
         } else {
             match key {
-                "k" | "f" if cmd && self.page != Page::Performance => Cmd::Search,
+                "k" if cmd => Cmd::Modal(Modal::Palette),
+                "f" if cmd && self.page != Page::Performance => Cmd::Search,
                 "," if cmd => Cmd::Modal(Modal::Settings),
                 "enter" if cmd => Cmd::Modal(Modal::Launch),
                 "f5" => Cmd::Refresh,

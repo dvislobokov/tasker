@@ -31,7 +31,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#TaskerExe}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SupportDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+Source: "{#TaskerNotices}"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Tasker"; Filename: "{app}\Tasker.exe"
@@ -39,3 +39,8 @@ Name: "{autodesktop}\Tasker"; Filename: "{app}\Tasker.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\Tasker.exe"; Description: "{cm:LaunchProgram,Tasker}"; Flags: nowait postinstall skipifsilent
+
+#ifdef TaskerShortcut
+[UninstallRun]
+Filename: "{app}\Tasker.exe"; Parameters: "--remove-tasker-shortcut"; RunOnceId: "TaskerShortcut"; Flags: runhidden waituntilterminated skipifdoesntexist
+#endif

@@ -14,6 +14,35 @@ fn main() -> anyhow::Result<()> {
         // The UAC child performs one SCM operation, without opening a second window.
         std::process::exit(tasker::platform::run_service_helper(args.skip(1)));
     }
+    #[cfg(windows)]
+    if args
+        .peek()
+        .is_some_and(|arg| arg == tasker::platform::TCP_HELPER)
+    {
+        std::process::exit(tasker::platform::run_tcp_helper(args.skip(1)));
+    }
+    #[cfg(windows)]
+    if args
+        .peek()
+        .is_some_and(|arg| arg == tasker::platform::STARTUP_HELPER)
+    {
+        std::process::exit(tasker::platform::run_startup_helper(args.skip(1)));
+    }
+    #[cfg(windows)]
+    if let Some(mode) = args.peek().and_then(|arg| arg.to_str())
+        && matches!(
+            mode,
+            tasker::platform::shortcut::HOST | tasker::platform::shortcut::REMOVE
+        )
+    {
+        let mode = args.next().unwrap();
+        anyhow::ensure!(args.next().is_none(), "Unexpected shortcut arguments");
+        return if mode == tasker::platform::shortcut::HOST {
+            tasker::platform::shortcut::run()
+        } else {
+            tasker::platform::shortcut::uninstall()
+        };
+    }
     while let Some(arg) = args.next() {
         if arg == "--language" {
             let tag = args.next().unwrap_or_default();

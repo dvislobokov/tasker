@@ -52,6 +52,12 @@ Preview [Settings](screenshots/settings.png) or [Processes in dark mode](screens
 
 **Processes** opens first. Search for a name, PID or user. Click a heading to sort, or open **Columns** to change the columns. Use the context menu to pin a process to the sidebar.
 
+Press **Ctrl/⌘ K** from any view to find a process by name, path or PID, a service, startup item, IP address or port. Use the arrow keys and Enter to open a result. **Ctrl/⌘ F** filters the current table.
+
+Double-click a process to inspect its start time, memory and working directory where permitted. Click the parent’s name to open its details if it is still running. **Show arguments** reveals the command line on demand. Check for private values before copying it.
+
+Drop a file onto Tasker or use the file search button above the process list. You can also paste a full path directly into **Ctrl/⌘ K** and press **Enter**. Choose a result to inspect the process. Windows uses Restart Manager, Linux checks accessible file descriptors and macOS uses `lsof`. Permissions can hide holders. An open file may still be writable.
+
 Open **Groups** to change the list.
 
 - **By application** combines related processes of an application owned by the same user. A collapsed row shows the combined load. Expand it to see each PID.
@@ -65,6 +71,8 @@ The [application catalog](screenshots/tools.png) matches executable names, helpe
 ## Performance
 
 Open **Performance** and choose a metric. The graph keeps up to 15 minutes of samples in memory starting when you open Tasker. Click a process in the ranking to follow its history.
+
+Choose **Temperatures** to read the sensors exposed by your system and drivers. This panel refreshes while it is open. Windows also checks for GPU readings and running LibreHardwareMonitor or OpenHardwareMonitor providers. ACPI zones can report different temperatures from individual CPU cores.
 
 ### Disk
 
@@ -86,22 +94,42 @@ Open **Logs** to see up to 200 accessible events. Filter by service, severity or
 
 ## Network and startup
 
-**Network** lists TCP and UDP sockets and their owners. Process rows show socket counts. Transfer rates are measured per network interface.
+**Network** lists TCP and UDP sockets and their owners. Choose **Interfaces** for adapter totals or **Processes** for per-process receive and send rates. Select **Performance → Network** to compare a measured process with the system. The process table falls back to a socket count when speed is unknown.
 
-**Startup** lists Windows Run and Startup entries, Linux XDG entries or macOS LaunchAgents. A padlock marks entries that Tasker cannot change.
+Windows and Linux measure established TCP connections observed twice. Short connections, shared sockets and UDP can be missing. On Windows, select **Enable TCP counters** if prompted and approve UAC. The helper exits when you stop it or close Tasker. On macOS, process totals come from `nettop`. These readings may differ from interface totals.
+
+On Windows, **Startup → Apps** shows enabled and disabled entries from the 32-bit and 64-bit Run keys, Startup folders, installed packages, RunOnce and sign-in policies. Search by app name, command or registration name. A shield indicates that Windows may ask for administrator permission. Select a locked row to see the reason.
+
+**Startup → Scheduler** lists tasks triggered at boot or sign-in. Switching a task affects all its triggers. Disabling a RunOnce command can interrupt installation. Tasker preserves the original value so you can restore it later.
+
+On Linux, **Startup** lists XDG entries. On macOS, it lists LaunchAgents.
+
+### Open Tasker with Ctrl+Shift+Esc
+
+On Windows, press **Ctrl+,** and turn on **Open Tasker with Ctrl+Shift+Esc**. The shortcut is off by default. It brings the existing window forward or launches Tasker if the window is closed.
+
+A tray icon starts at sign-in for your account. Right-click it to open **Windows Task Manager** or disable the shortcut. You can also turn it off in **Settings**. If you use the portable ZIP, disable the shortcut before moving or deleting Tasker.exe.
+
+## Environments
+
+Open **Environments** to see containers in the Docker CLI's current context. Filter by name, image, Compose project or port. Select a container for its published ports and process snapshot. Confirm start, stop and restart actions for the selected container. Check the current Docker context before changing a container on a remote engine.
+
+On Windows, choose **WSL** to list distributions. Select a running distribution to inspect processes and listening ports. Tasker uses `ps` and `ss` in the guest. Minimal distributions can use BusyBox `ps` and `netstat`. The process CPU column shows the lifetime average reported by `ps`, or a dash when unavailable. Guest PIDs are separate from host process controls.
 
 ## Keyboard shortcuts
 
 | Keys | Action |
 | --- | --- |
-| Ctrl/⌘ K | Search |
+| Ctrl/⌘ K | Search everything |
+| Ctrl/⌘ F | Filter the current table |
 | Ctrl/⌘ Enter | Start a program |
-| Alt/⌥ 1–6 | Switch views |
+| Alt/⌥ 1–7 | Switch views |
 | ↑ / ↓ / Enter | Select and inspect a row |
 | → / ← | Expand a group, move to a child, collapse or move to the parent |
 | Shift F10 / Delete | Open the process menu or request termination |
 | Space / F5 | Pause updates or refresh |
 | Ctrl/⌘ , | Settings |
+| Ctrl+Shift+Esc | Open Tasker from the Windows desktop when enabled |
 | F1 / Esc | Show shortcuts or dismiss the active panel |
 
 ## Try the demo

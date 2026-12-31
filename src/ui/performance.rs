@@ -589,12 +589,13 @@ impl Tasker {
             return self.disk_ranking(cx);
         }
         let network = self.metric == Metric::Network;
+        let show_interfaces = network && self.sample.transfers.is_empty();
         let width = (self.layout.content * 0.55 - 14.).round();
         let mut panel = col().w(px(width)).flex_shrink_0().gap(px(4.)).child(
             row()
                 .h(px(42.))
                 .justify_between()
-                .child(heading(if network {
+                .child(heading(if show_interfaces {
                     tr::interfaces()
                 } else {
                     tr::process_load()
@@ -618,7 +619,10 @@ impl Tasker {
                     cx,
                 )),
         );
-        if network {
+        if show_interfaces {
+            if let Some(note) = self.sample.transfer_warning {
+                panel = panel.child(div().text_size(px(12.)).text_color(MUTED.rgb()).child(note));
+            }
             for n in &self.sample.interfaces {
                 panel = panel.child(
                     row()
@@ -680,7 +684,7 @@ impl Tasker {
                                     .w(px((width * 0.71 - 158.).max(60.)))
                                     .text_ellipsis(),
                             )
-                            .when(self.metric == Metric::Gpu, |d| {
+                            .when(self.metric == Metric::Gpu || network, |d| {
                                 d.child(hint(format!("PID {}", p.key.pid)))
                             }),
                     )

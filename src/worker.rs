@@ -12,8 +12,15 @@ pub type Response<T> = Result<T, String>;
 pub enum Update {
     Sample(Instant, Box<Sample>),
     Services(Response<Vec<Service>>),
-    Startup(Response<Vec<Startup>>),
+    Startup(Response<StartupInventory>),
     Events(u64, Response<Vec<Event>>),
+    #[cfg(windows)]
+    TcpSession(Response<platform::TcpSession>),
+    #[cfg(windows)]
+    Shortcut {
+        active: bool,
+        result: Response<()>,
+    },
     Done(Response<String>),
     Error(String),
 }
@@ -25,6 +32,11 @@ pub enum Action {
     Service(String, ServiceAction),
     SetStartup(Startup, bool),
     Launch(String),
+    Container(String, crate::environments::Operation),
+    #[cfg(windows)]
+    EnableTcp,
+    #[cfg(windows)]
+    Shortcut(Option<bool>),
     FlushPreferences,
     Export(PathBuf, String),
 }
@@ -116,6 +128,11 @@ impl Workers {
                         let _ = refresh.send(Sampling::Refresh);
                         Update::Done(result.map_err(message))
                     }
+                    Action::Container(id, operation) => Update::Done(
+                        crate::environments::operate(&id, operation)
+                            .map(|_| tr::done().to_string())
+                            .map_err(message),
+                    ),
                     Action::Launch(path) => {
                         let result = platform::launch(&path).map(tr::launched);
                         let _ = refresh.send(Sampling::Refresh);
@@ -128,10 +145,32 @@ impl Workers {
                         Update::Services(fetch_services())
                     }
                     Action::SetStartup(item, enabled) => {
-                        let result = platform::set_startup(&item, enabled)
-                            .map(|_| tr::startup_updated().to_owned());
+                        let result = platform::set_startup(&item, enabled);
+                        #[cfg(windows)]
+                        let result = result.and_then(|_| {
+                            if platform::shortcut::owns(&item) {
+                                platform::shortcut::sync()?;
+                            }
+                            Ok(())
+                        });
+                        let result = result.map(|_| tr::startup_updated().to_owned());
                         let _ = send.send_blocking(Update::Done(result.map_err(message)));
                         Update::Startup(fetch_startup())
+                    }
+                    #[cfg(windows)]
+                    Action::Shortcut(wanted) => {
+                        let result = match wanted {
+                            Some(on) => platform::shortcut::configure(on),
+                            None => platform::shortcut::sync(),
+                        };
+                        Update::Shortcut {
+                            active: platform::shortcut::active(),
+                            result: result.map_err(message),
+                        }
+                    }
+                    #[cfg(windows)]
+                    Action::EnableTcp => {
+                        Update::TcpSession(platform::TcpSession::start().map_err(message))
                     }
                     Action::FlushPreferences => match pending.flush(Preferences::save) {
                         Ok(()) => continue,
@@ -187,9 +226,17 @@ fn fetch_services() -> Response<Vec<Service>> {
     list.sort_by_cached_key(|s| (s.state != ServiceState::Running, s.title.to_lowercase()));
     Ok(list)
 }
-fn fetch_startup() -> Response<Vec<Startup>> {
-    let mut list = platform::startup().map_err(message)?;
-    list.sort_by_cached_key(|s| (!s.enabled, s.name.to_lowercase()));
+fn fetch_startup() -> Response<StartupInventory> {
+    #[cfg(windows)]
+    let mut list = platform::startup_inventory();
+    #[cfg(not(windows))]
+    let mut list = StartupInventory {
+        entries: platform::startup().map_err(message)?,
+        unavailable: Vec::new(),
+    };
+    // Windows keeps a stable alphabetical position when the switch changes.
+    list.entries
+        .sort_by_cached_key(|s| (!cfg!(windows) && !s.enabled, s.name.to_lowercase()));
     Ok(list)
 }
 

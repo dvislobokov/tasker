@@ -16,6 +16,7 @@ pub struct Monitor {
     gpu: crate::gpu::Sampler,
     users: Option<Users>,
     networks: Option<Networks>,
+    traffic: crate::traffic::Sampler,
     disks: Option<Disks>,
     storage: crate::storage::Sampler,
     host: Host,
@@ -54,6 +55,7 @@ impl Monitor {
             disks: Disks::new_with_refreshed_list().ok(),
             storage: crate::storage::Sampler::new(),
             networks: Networks::new_with_refreshed_list().ok(),
+            traffic: Default::default(),
             last: None,
             slow_refresh: Instant::now(),
             previous: HashMap::new(),
@@ -170,8 +172,14 @@ impl Monitor {
         }
 
         let mut counts = HashMap::<u32, u32>::new();
-        match sockets() {
-            Ok(items) => {
+        let mut traffic = None;
+        match get_sockets_info(
+            AddressFamilyFlags::IPV4 | AddressFamilyFlags::IPV6,
+            ProtocolFlags::TCP | ProtocolFlags::UDP,
+        ) {
+            Ok(raw) => {
+                traffic = self.traffic.collect(&raw);
+                let items = sockets(raw);
                 for row in &items {
                     if let Some(pid) = row.pid {
                         *counts.entry(pid).or_default() += 1;
@@ -283,6 +291,7 @@ impl Monitor {
             sample.device_io = true;
         }
         sample.processes.sort_unstable_by_key(|p| p.key);
+        self.traffic.apply(traffic, &mut sample);
         sample
     }
 }
@@ -291,11 +300,7 @@ fn endpoint(addr: IpAddr, port: u16) -> String {
     SocketAddr::new(addr, port).to_string()
 }
 
-fn sockets() -> Result<Vec<Socket>> {
-    let list = get_sockets_info(
-        AddressFamilyFlags::IPV4 | AddressFamilyFlags::IPV6,
-        ProtocolFlags::TCP | ProtocolFlags::UDP,
-    )?;
+fn sockets(list: Vec<netstat2::SocketInfo>) -> Vec<Socket> {
     let mut result = Vec::with_capacity(list.len());
     for socket in list {
         let (protocol, local, remote, state, connected) = match socket.protocol_socket_info {
@@ -355,7 +360,7 @@ fn sockets() -> Result<Vec<Socket>> {
             .then(a.local.cmp(&b.local))
             .then(a.remote.cmp(&b.remote))
     });
-    Ok(result)
+    result
 }
 
 /// Docker Desktop starts a GUI, a backend, and several packaged helpers.

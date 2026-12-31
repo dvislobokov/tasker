@@ -238,6 +238,13 @@ pub struct Socket {
     pub state: String,
 }
 
+/// Measured byte rates for traffic attributed by the OS, not socket counts.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Transfer {
+    pub received: f64,
+    pub sent: f64,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Sample {
     pub host: Host,
@@ -249,16 +256,23 @@ pub struct Sample {
     pub interfaces: Vec<Interface>,
     pub sockets: Vec<Socket>,
     pub socket_error: Option<String>,
+    pub transfers: HashMap<ProcessKey, Transfer>,
+    pub transfer_warning: Option<&'static str>,
     pub measured: bool,
 }
 
 impl Sample {
     pub fn process(&self, key: ProcessKey) -> Option<&Process> {
-        self.processes.iter().find(|p| p.key == key)
+        self.by_pid(key.pid).filter(|p| p.key == key)
     }
 
     pub fn by_pid(&self, pid: u32) -> Option<&Process> {
-        self.processes.iter().find(|p| p.key.pid == pid)
+        // Monitor keeps the snapshot in PID order. This lookup runs for every
+        // visible socket and every process in a network sample.
+        self.processes
+            .binary_search_by_key(&pid, |p| p.key.pid)
+            .ok()
+            .map(|index| &self.processes[index])
     }
 
     pub fn traffic(&self) -> (f64, f64) {
@@ -272,15 +286,21 @@ impl Sample {
 struct Point {
     instant: Instant,
     total: Usage,
-    items: HashMap<ProcessKey, Usage>,
+    items: Box<[(ProcessKey, Usage)]>,
     gpus: Vec<GpuPoint>,
     drives: Vec<(u64, IoRates)>,
+}
+
+fn reading<T: Copy>(rows: &[(ProcessKey, T)], key: ProcessKey) -> Option<T> {
+    rows.binary_search_by_key(&key, |(id, _)| *id)
+        .ok()
+        .map(|i| rows[i].1)
 }
 
 struct GpuPoint {
     id: GpuId,
     busy: f32,
-    processes: HashMap<ProcessKey, f32>,
+    processes: Box<[(ProcessKey, f32)]>,
 }
 
 #[derive(Default)]
@@ -291,6 +311,14 @@ pub struct Reading {
     pub ago: f64,
     pub primary: f64,
     pub secondary: Option<f64>,
+}
+
+fn pack_readings<T>(rows: impl Iterator<Item = (ProcessKey, T)>) -> Box<[(ProcessKey, T)]> {
+    let mut items: Box<[_]> = rows.collect();
+    if !items.is_sorted_by_key(|(id, _)| *id) {
+        items.sort_unstable_by_key(|(id, _)| *id);
+    }
+    items
 }
 
 impl History {
@@ -314,6 +342,9 @@ impl History {
         {
             self.0.pop_back();
         }
+        // A sorted slice needs exactly one slot per process. Keeping a hash
+        // table with spare capacity at every tick was costly over 15 minutes.
+        let items = pack_readings(snapshot.processes.iter().map(|p| (p.key, p.usage)));
         self.0.push_back(Point {
             instant: now,
             total: snapshot.usage,
@@ -329,19 +360,13 @@ impl History {
                     Some(GpuPoint {
                         id: gpu.id,
                         busy: gpu.busy?,
-                        processes: snapshot
-                            .processes
-                            .iter()
-                            .filter_map(|p| gpu.process_busy(p.key.pid).map(|value| (p.key, value)))
-                            .collect(),
+                        processes: pack_readings(snapshot.processes.iter().filter_map(|p| {
+                            gpu.process_busy(p.key.pid).map(|value| (p.key, value))
+                        })),
                     })
                 })
                 .collect(),
-            items: snapshot
-                .processes
-                .iter()
-                .map(|p| (p.key, p.usage))
-                .collect(),
+            items,
         });
     }
 
@@ -349,7 +374,7 @@ impl History {
         self.series(period, |p| {
             Some((
                 p.total.value(metric)?,
-                key.and_then(|id| p.items.get(&id))
+                key.and_then(|id| reading(&p.items, id))
                     .and_then(|v| v.value(metric)),
             ))
         })
@@ -360,8 +385,7 @@ impl History {
             let sample = p.gpus.iter().find(|item| item.id == gpu)?;
             Some((
                 sample.busy as f64,
-                key.and_then(|id| sample.processes.get(&id))
-                    .copied()
+                key.and_then(|id| reading(&sample.processes, id))
                     .map(f64::from),
             ))
         })
@@ -376,7 +400,7 @@ impl History {
     ) -> Vec<Reading> {
         self.series(period, |p| {
             let io = if let Some(key) = key {
-                p.items.get(&key)?.disk
+                reading(&p.items, key)?.disk
             } else if let Some(id) = drive {
                 p.drives.iter().find(|(device, _)| *device == id)?.1
             } else {
@@ -394,13 +418,13 @@ impl History {
         let Some(now) = self.0.back().map(|p| p.instant) else {
             return Vec::new();
         };
+        let start = self
+            .0
+            .partition_point(|p| now.duration_since(p.instant).as_secs_f64() > period as f64 + 0.1);
         self.0
-            .iter()
+            .range(start..)
             .filter_map(|p| {
                 let ago = now.duration_since(p.instant).as_secs_f64();
-                if ago > period as f64 + 0.1 {
-                    return None;
-                }
                 let (primary, secondary) = values(p)?;
                 Some(Reading {
                     ago: ago.min(period as f64),
@@ -504,6 +528,12 @@ impl Event {
     }
 }
 
+#[derive(Default)]
+pub struct StartupInventory {
+    pub entries: Vec<Startup>,
+    pub unavailable: Vec<String>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Startup {
     pub name: String,
@@ -512,6 +542,12 @@ pub struct Startup {
     pub command: String,
     pub enabled: bool,
     pub editable: bool,
+    #[cfg(windows)]
+    pub(crate) target: crate::platform::StartupTarget,
+    #[cfg(windows)]
+    pub icon_path: Option<PathBuf>,
+    #[cfg(windows)]
+    pub missing_file: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -744,6 +780,59 @@ mod tests {
         assert_eq!(by_process[0].secondary, Some(5.));
         assert!(history.disk_readings(Some(77), 60, None).is_empty());
     }
+    #[test]
+    #[ignore = "manual release-mode profile of the process samples kept in memory"]
+    fn profile_history_storage() {
+        use std::{hint::black_box, mem::size_of};
+        const TICKS: usize = 450;
+        type Entry = (ProcessKey, Usage);
+        let rows: Vec<Entry> = (1..=300)
+            .map(|pid| {
+                (
+                    ProcessKey {
+                        pid,
+                        started: 10_000 + u64::from(pid),
+                    },
+                    Usage {
+                        cpu: pid as f32 * 0.1,
+                        memory: u64::from(pid) << 20,
+                        ..Usage::default()
+                    },
+                )
+            })
+            .collect();
+        let map = || black_box(&rows).iter().copied().collect::<HashMap<_, _>>();
+        let packed = || pack_readings(black_box(&rows).iter().copied());
+        fn time<T>(build: impl Fn() -> T) -> Duration {
+            let start = Instant::now();
+            let entries: Vec<T> = (0..TICKS).map(|_| build()).collect();
+            black_box(&entries);
+            start.elapsed()
+        }
+        let (mut original, mut new) = (Vec::new(), Vec::new());
+        for i in 0..7 {
+            if i % 2 == 0 {
+                original.push(time(map));
+                new.push(time(packed));
+            } else {
+                new.push(time(packed));
+                original.push(time(map));
+            }
+        }
+        original.sort_unstable();
+        new.sort_unstable();
+        // HashMap::capacity is a lower bound. Excludes allocator overhead,
+        // table metadata, GPU/drive history, UI and unrelated process memory.
+        println!(
+            "process history only, {} PIDs x {TICKS}, map >= {} B / {:?}, packed {} B / {:?}",
+            rows.len(),
+            size_of::<Entry>() * map().capacity() * TICKS,
+            original[3],
+            size_of_val(packed().as_ref()) * TICKS,
+            new[3]
+        );
+    }
+
     #[test]
     fn history_expires_old_samples_and_does_not_invent_missing_pids() {
         let mut h = History::default();

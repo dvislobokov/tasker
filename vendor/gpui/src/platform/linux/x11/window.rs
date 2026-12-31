@@ -728,32 +728,27 @@ impl Drop for X11Window {
         let mut state = self.0.state.borrow_mut();
         state.renderer.destroy();
 
-        let destroy_x_window = maybe!({
+        // DestroyNotify can arrive before GPUI drops its platform window.
+        // Release the client registration even if the native window is gone.
+        if !state.destroyed {
             check_reply(
                 || "X11 DestroyWindow failure.",
                 self.0.xcb.destroy_window(self.0.x_window),
-            )?;
+            )
+            .log_err();
             xcb_flush(&self.0.xcb);
-
-            anyhow::Ok(())
-        })
-        .log_err();
-
-        if destroy_x_window.is_some() {
-            // Mark window as destroyed so that we can filter out when X11 events
-            // for it still come in.
             state.destroyed = true;
-
-            let this_ptr = self.0.clone();
-            let client_ptr = state.client.clone();
-            state
-                .executor
-                .spawn(async move {
-                    this_ptr.close();
-                    client_ptr.drop_window(this_ptr.x_window);
-                })
-                .detach();
         }
+
+        let this_ptr = self.0.clone();
+        let client_ptr = state.client.clone();
+        state
+            .executor
+            .spawn(async move {
+                this_ptr.close();
+                client_ptr.drop_window(this_ptr.x_window);
+            })
+            .detach();
 
         drop(state);
     }

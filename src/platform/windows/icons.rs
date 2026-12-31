@@ -15,8 +15,8 @@ pub struct ProgramIcon {
     pub needs_light_background: bool,
 }
 
-pub fn program_icon(path: &Path) -> Option<ProgramIcon> {
-    if !path.is_absolute() || !path.extension()?.eq_ignore_ascii_case("exe") {
+fn local_file(path: &Path, extension: &str) -> Option<()> {
+    if !path.is_absolute() || !path.extension()?.eq_ignore_ascii_case(extension) {
         return None;
     }
     let Component::Prefix(prefix) = path.components().next()? else {
@@ -30,11 +30,39 @@ pub fn program_icon(path: &Path) -> Option<ProgramIcon> {
     if unsafe { GetDriveTypeW(root.as_ptr()) } != 3 {
         return None;
     }
-    let filename = path
-        .as_os_str()
-        .encode_wide()
-        .chain([0])
-        .collect::<Vec<_>>();
+    Some(())
+}
+
+pub(super) fn local_executable(path: &Path) -> Option<Vec<u16>> {
+    local_file(path, "exe")?;
+    Some(path.as_os_str().encode_wide().chain([0]).collect())
+}
+
+fn package_icon(path: &Path) -> Option<ProgramIcon> {
+    use std::io::{Cursor, Read};
+    local_file(path, "png")?;
+    let file = std::fs::File::open(path).ok()?;
+    let mut png = Vec::new();
+    file.take(1_048_577).read_to_end(&mut png).ok()?;
+    if png.len() > 1_048_576 {
+        return None;
+    }
+    let reader = png::Decoder::new(Cursor::new(&png)).read_info().ok()?;
+    let info = reader.info();
+    if info.width > 1024 || info.height > 1024 || info.animation_control.is_some() {
+        return None;
+    }
+    Some(ProgramIcon {
+        png,
+        needs_light_background: false,
+    })
+}
+
+pub fn program_icon(path: &Path) -> Option<ProgramIcon> {
+    if path.extension()?.eq_ignore_ascii_case("png") {
+        return package_icon(path);
+    }
+    let filename = local_executable(path)?;
     let mut icon = null_mut();
     let count = unsafe { ExtractIconExW(filename.as_ptr(), 0, &mut icon, null_mut(), 1) };
     if count != 1 || icon.is_null() {

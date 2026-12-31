@@ -17,18 +17,14 @@ impl Tasker {
             .sample
             .processes
             .iter()
+            .filter(|p| !tasker::monitor::docker_component(&p.binary))
             .filter_map(|p| p.exe.as_ref())
+            .chain(self.startups.iter().filter_map(|s| s.icon_path.as_ref()))
             .collect::<HashSet<_>>();
         self.program_icons.retain(|path, _| active.contains(path));
         let mut pending = Vec::new();
-        for p in &self.sample.processes {
-            // Docker's separate helper binaries should use the same family logo.
-            if tasker::monitor::docker_component(&p.binary) {
-                continue;
-            }
-            if let Some(path) = &p.exe
-                && let Entry::Vacant(slot) = self.program_icons.entry(path.clone())
-            {
+        for path in active {
+            if let Entry::Vacant(slot) = self.program_icons.entry(path.clone()) {
                 slot.insert(None);
                 pending.push(path.clone());
             }
@@ -60,6 +56,25 @@ impl Tasker {
             });
         })
         .detach();
+    }
+
+    pub(super) fn startup_icon(&self, item: &Startup, side: f32) -> Div {
+        #[cfg(windows)]
+        if let Some(icon) = item
+            .icon_path
+            .as_ref()
+            .and_then(|path| self.program_icons.get(path))
+            .and_then(|icon| icon.as_ref())
+        {
+            return raster_icon(icon.image.clone(), side, icon.needs_light_background);
+        }
+        // A Store package can share a name with an unrelated desktop app.
+        #[cfg(windows)]
+        if item.packaged() || item.missing_file {
+            return generic_icon(&item.name, side);
+        }
+        tasker::monitor::startup_logo(&item.name, &item.command)
+            .map_or_else(|| generic_icon(&item.name, side), |key| logo(key, side))
     }
 
     pub(super) fn process_icon(&self, p: &Process, side: f32) -> Div {

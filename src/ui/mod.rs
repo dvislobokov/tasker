@@ -1,9 +1,12 @@
 mod chrome;
 mod disks;
+mod environments;
 mod icons;
 mod input;
+mod inspection;
 mod logic;
 mod overlays;
+mod palette;
 mod performance;
 mod processes;
 mod scrollbar;
@@ -21,6 +24,7 @@ use std::time::{Duration, Instant};
 use style::*;
 use tasker::{
     data::{Event as LogEntry, *},
+    environments::{Backend, Operation},
     i18n::{self, text as tr},
     prefs::{Preferences, ProcessView, ThemeMode},
     worker::{Action as Job, Update, Workers},
@@ -55,15 +59,17 @@ enum Page {
     Network,
     Startup,
     Journal,
+    Environments,
 }
 impl Page {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 7] = [
         Self::Processes,
         Self::Performance,
         Self::Services,
         Self::Network,
         Self::Startup,
         Self::Journal,
+        Self::Environments,
     ];
     fn title(self) -> &'static str {
         match self {
@@ -73,6 +79,7 @@ impl Page {
             Self::Network => tr::network(),
             Self::Startup => tr::startup(),
             Self::Journal => tr::journal(),
+            Self::Environments => tr::environments(),
         }
     }
     fn icon(self) -> &'static str {
@@ -83,6 +90,7 @@ impl Page {
             Self::Network => "network",
             Self::Startup => "rocket",
             Self::Journal => "scroll-text",
+            Self::Environments => "component",
         }
     }
     fn placeholder(self) -> &'static str {
@@ -92,6 +100,7 @@ impl Page {
             Self::Network => tr::network_search(),
             Self::Startup => tr::app_or_path(),
             Self::Journal => tr::log_search(),
+            Self::Environments => tr::environment_search(),
             Self::Performance => "",
         }
     }
@@ -182,10 +191,17 @@ enum Popup {
 enum Confirm {
     Process(ProcessKey, String, ProcessAction),
     Service(Service, ServiceAction),
+    Container(String, String, Operation),
+    #[cfg(windows)]
+    EnableTcp,
     Startup(Startup),
 }
 #[derive(Clone)]
 enum Modal {
+    Palette,
+    FileUsers,
+    Temperatures,
+    Environment(String),
     Settings,
     Sources,
     Shortcuts,
@@ -202,6 +218,7 @@ enum Modal {
 #[derive(Clone)]
 enum Cmd {
     Go(Page),
+    Backend(Backend),
     Collapse,
     Refresh,
     Pause,
@@ -216,6 +233,10 @@ enum Cmd {
     Modal(Modal),
     Accept,
     Choose,
+    ChooseFile,
+    LookupFile,
+    InspectFile(std::path::PathBuf),
+    ShowArguments,
     Launch,
     Export,
     Copy(String),
@@ -224,6 +245,8 @@ enum Cmd {
     Column(usize),
     Compact,
     Bars,
+    #[cfg(windows)]
+    Shortcut,
     ResetColumns,
     View(ProcessView),
     ToggleBranch(ProcessKey),
@@ -249,6 +272,8 @@ enum Cmd {
     Level(Option<Level>),
     Sockets(ProcessKey),
     NetworkGraph,
+    #[cfg(windows)]
+    StopTcp,
 }
 
 struct Tasker {
@@ -256,6 +281,9 @@ struct Tasker {
     focus: FocusHandle,
     search: Entity<Input>,
     program: Entity<Input>,
+    palette: palette::Palette,
+    inspection: inspection::Inspection,
+    environments: environments::Environments,
     prefs: Preferences,
     layout: Layout,
     page: Page,
@@ -267,7 +295,7 @@ struct Tasker {
     paused: bool,
     query: String,
     tab: usize,
-    counts: [usize; 4],
+    counts: [usize; 5],
     rows: Vec<usize>,
     forest: tree::Forest,
     expanded: std::collections::HashMap<ProcessKey, bool>,
@@ -292,6 +320,12 @@ struct Tasker {
     graph_cursor: Option<f32>,
     comparison: Option<ProcessKey>,
     socket_pid: Option<ProcessKey>,
+    #[cfg(windows)]
+    tcp: Option<tasker::platform::TcpSession>,
+    #[cfg(windows)]
+    shortcut_active: bool,
+    #[cfg(windows)]
+    shortcut_pending: bool,
     services: Vec<Service>,
     selected_service: Option<String>,
     services_busy: bool,
@@ -299,6 +333,7 @@ struct Tasker {
     startups: Vec<Startup>,
     startup_busy: bool,
     startup_error: Option<String>,
+    startup_unavailable: Vec<String>,
     events: Vec<LogEntry>,
     log_id: u64,
     log_filter: Option<Service>,
@@ -328,12 +363,21 @@ impl Tasker {
         })
         .detach();
         let (workers, events) = Workers::start(prefs.interval);
+        #[cfg(windows)]
+        workers.request(Job::Shortcut(None));
         let focus = cx.focus_handle();
         focus.focus(window);
         let search = cx.new(|cx| Input::new(Page::Processes.placeholder(), cx));
         let program = cx.new(|cx| Input::new(tr::program_placeholder(), cx));
-        cx.subscribe(&program, |_, _, _: &input::Changed, cx| cx.notify())
-            .detach();
+        cx.subscribe(&program, |this, _, _: &input::Changed, cx| {
+            if matches!(this.modal, Some(Modal::Palette)) {
+                this.update_palette(true, cx);
+            } else if matches!(this.modal, Some(Modal::FileUsers)) {
+                this.inspection = Default::default();
+            }
+            cx.notify()
+        })
+        .detach();
         cx.subscribe(&search, |this, field, _: &input::Changed, cx| {
             this.query = field.read(cx).text.trim().to_lowercase();
             this.rebuild();
@@ -346,6 +390,9 @@ impl Tasker {
                 if this
                     .update(cx, |this, cx| {
                         this.receive(update, cx);
+                        if matches!(this.modal, Some(Modal::Palette)) {
+                            this.update_palette(false, cx);
+                        }
                         cx.notify();
                     })
                     .is_err()
@@ -360,6 +407,9 @@ impl Tasker {
             focus,
             search,
             program,
+            palette: Default::default(),
+            inspection: Default::default(),
+            environments: Default::default(),
             prefs,
             layout: Layout::at(1440., 900., false),
             page: Page::Processes,
@@ -371,7 +421,7 @@ impl Tasker {
             program_icons: Default::default(),
             query: String::new(),
             tab: 0,
-            counts: [0; 4],
+            counts: [0; 5],
             rows: Vec::new(),
             forest: tree::Forest::default(),
             expanded: std::collections::HashMap::new(),
@@ -396,6 +446,12 @@ impl Tasker {
             graph_cursor: None,
             comparison: None,
             socket_pid: None,
+            #[cfg(windows)]
+            tcp: None,
+            #[cfg(windows)]
+            shortcut_active: false,
+            #[cfg(windows)]
+            shortcut_pending: true,
             services: Vec::new(),
             selected_service: None,
             services_busy: false,
@@ -403,6 +459,7 @@ impl Tasker {
             startups: Vec::new(),
             startup_busy: false,
             startup_error: None,
+            startup_unavailable: Vec::new(),
             events: Vec::new(),
             log_id: 0,
             log_filter: None,
@@ -447,7 +504,7 @@ impl Tasker {
             Cmd::ToggleBranch(_) => Some(tr::expand_shortcut()),
             Cmd::Menu(Popup::Columns) => Some(tr::visible_columns()),
             Cmd::Menu(Popup::Row(_)) => Some(tr::actions_shortcut()),
-            Cmd::Sort(Sort::Network) => Some(tr::socket_count_hint()),
+            Cmd::Sort(Sort::Network) => Some(tr::traffic_hint()),
             Cmd::Sort(Sort::Disk) => Some(tr::process_io_hint()),
             Cmd::Sort(Sort::Gpu) => Some(tr::busiest_gpu_hint()),
             Cmd::Sort(Sort::Read) => Some(tr::read_hint()),
@@ -459,12 +516,24 @@ impl Tasker {
             } else {
                 tr::show_chart()
             }),
+            Cmd::Modal(Modal::Palette) => Some(tr::global_search()),
+            Cmd::Modal(Modal::FileUsers) => Some(tr::find_file_users()),
+            Cmd::Modal(Modal::Temperatures) => Some(tr::temperatures()),
             Cmd::Modal(Modal::Shortcuts) => Some(tr::shortcuts_hint()),
             Cmd::Modal(Modal::Device) => Some(tr::this_computer()),
             Cmd::Modal(Modal::Settings) => Some(tr::settings()),
             Cmd::Modal(Modal::Launch) => Some(tr::run_program()),
             Cmd::Modal(Modal::Pins) => Some(tr::pin_process()),
             Cmd::Modal(Modal::Process(_)) => Some(tr::process_details()),
+            #[cfg(windows)]
+            Cmd::Modal(Modal::Startup(item)) if item.missing_file => {
+                Some(tr::startup_missing_file())
+            }
+            Cmd::Modal(Modal::Confirm(Confirm::Startup(item))) => Some(if item.enabled {
+                tr::disable()
+            } else {
+                tr::enable()
+            }),
             Cmd::Compare(Some(_)) => Some(tr::show_in_chart()),
             Cmd::NetworkGraph => Some(tr::network_graph()),
             Cmd::Export => Some(tr::export_hint()),
@@ -496,6 +565,7 @@ impl Render for Tasker {
             Page::Network => self.network(cx),
             Page::Startup => self.startup_view(cx),
             Page::Journal => self.journal(cx),
+            Page::Environments => self.environments_view(cx),
         };
         let mut main = row()
             .relative()
@@ -507,6 +577,7 @@ impl Render for Tasker {
             .text_size(px(13.))
             .line_height(px(20.))
             .track_focus(&self.focus)
+            .on_drop::<ExternalPaths>(cx.listener(Self::drop_file))
             .on_key_down(cx.listener(Self::key))
             .on_mouse_move(cx.listener(Self::move_thumb))
             .on_mouse_up(

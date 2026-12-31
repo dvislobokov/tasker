@@ -62,6 +62,8 @@ I pacchetti per Windows sono privi di firma digitale. A partire dalla versione 0
 - **[Avvio](docs/guide.md#network-and-startup)** — Verifica quali programmi si avviano all’accesso e attiva o disattiva le voci supportate.
 - **[Registri](docs/guide.md#services-and-logs)** — Filtra gli eventi per servizio, gravità o testo ed esporta i risultati in UTF-8.
 
+**[Novità della versione 1.0.0](docs/guide.md#environments)** — Cerca in tutto Tasker con Ctrl/⌘ K, individua i processi che usano un file, controlla le temperature e confronta il traffico. Apri **Ambienti** per Docker e WSL. Su Windows, attiva **Apri Tasker con Ctrl+Maiusc+Esc** nelle **Impostazioni**.
+
 <table>
   <tr>
     <td width="430"><a href="docs/screenshots/disk.png"><img src="docs/screenshots/disk.png" alt="Grafici di lettura e scrittura, processi ordinati per attività, capacità e latenza del disco"></a></td>

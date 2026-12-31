@@ -18,6 +18,30 @@ function Invoke-InstallerTest([string]$File, [string[]]$Arguments) {
 
 $checkShortcut = Join-Path $PSScriptRoot 'check-windows-shortcut.ps1'
 
+# Simulate a user who opted in. The hosted runner needs no interactive desktop,
+# Explorer session or synthetic keystrokes to exercise upgrade and removal.
+$hasHotkey = [version]$Version -ge [version]'1.0.0'
+$runKey = 'HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run'
+$hotkeyName = 'Tasker (Ctrl+Shift+Esc)'
+
+function Assert-TaskerHotkey([string]$Expected) {
+    if (!$hasHotkey) { return }
+    $actual = [Microsoft.Win32.Registry]::GetValue($runKey, $hotkeyName, $null)
+    if ($Expected) {
+        if ($actual -ne $Expected) { throw 'MSI upgrade changed the opt-in Tasker shortcut' }
+    } elseif ($null -ne $actual) {
+        throw 'Expected no Tasker hotkey at sign-in'
+    }
+}
+
+function Set-TaskerHotkeyFixture([string]$Folder) {
+    if (!$hasHotkey) { return }
+    Assert-TaskerHotkey ''
+    $command = '"{0}\Tasker.exe" --tasker-shortcut' -f $Folder
+    [Microsoft.Win32.Registry]::SetValue($runKey, $hotkeyName, $command)
+    return $command
+}
+
 function Get-TaskerProductCode {
     $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'
     $products = @(Get-ChildItem -LiteralPath $key | Where-Object { $_.GetValue('DisplayName') -eq 'Tasker' })
@@ -28,18 +52,28 @@ function Get-TaskerProductCode {
 function Assert-Installation([string]$Folder, [string]$Shortcut) {
     $exe = Join-Path $Folder 'Tasker.exe'
     & $checkShortcut -Shortcut $Shortcut -Exe $exe
-    $files = Get-ChildItem -LiteralPath $SourceDir -Recurse -File
+    # Manual repackaging can use older ZIPs containing docs. Never accept these
+    # as a reference inventory for either installer.
+    $files = @(Get-ChildItem -LiteralPath $Folder -Force -Recurse -File)
     foreach ($file in $files) {
-        $path = Join-Path $Folder ([IO.Path]::GetRelativePath($SourceDir, $file.FullName))
-        if ((Get-FileHash -LiteralPath $file.FullName).Hash -ne (Get-FileHash -LiteralPath $path).Hash) {
-            throw "Installed file does not match the ZIP: $path"
+        $path = [IO.Path]::GetRelativePath($Folder, $file.FullName)
+        if ($Folder -eq $userFolder -and $path -match '^unins\d{3}\.(exe|dat|msg)$') { continue }
+        if ($path -notin 'Tasker.exe', 'THIRD-PARTY-NOTICES.txt') { throw "Unexpected installed file: $path" }
+    }
+    foreach ($name in 'Tasker.exe', 'THIRD-PARTY-NOTICES.txt') {
+        $installedFile = Get-Item -LiteralPath (Join-Path $Folder $name)
+        $sourceFile = Join-Path $SourceDir $name
+        if (!$installedFile.Length) { throw "Empty file: $name" }
+        if ($name -eq 'THIRD-PARTY-NOTICES.txt' -and !(Test-Path -LiteralPath $sourceFile)) { continue }
+        if ((Get-FileHash -LiteralPath $installedFile.FullName).Hash -ne (Get-FileHash -LiteralPath $sourceFile).Hash) {
+            throw "Installed file does not match the ZIP: $name"
         }
     }
     $actual = (& $exe --version | Out-String).Trim()
     if ($LASTEXITCODE -ne 0 -or $actual -ne "Tasker $Version") { throw "Unexpected version: $actual" }
     $language = (& $exe --language ja --print-language | Out-String).Trim()
     if ($LASTEXITCODE -ne 0 -or $language -ne 'ja') { throw "Unexpected language: $language" }
-    Write-Host "Verified $actual, Japanese locale, Start menu shortcut and $($files.Count) files in $Folder"
+    Write-Host "Verified $actual, Japanese locale, Start menu shortcut and minimal payload in $Folder"
 }
 
 function Assert-Clean([string]$Folder, [string]$Shortcut) {
@@ -61,10 +95,12 @@ $silent = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
 Invoke-InstallerTest "$base-Setup.exe" ($silent + '/SP-' + '/LANG=ja')
 try {
     Assert-Installation $userFolder $userLink
+    $null = Set-TaskerHotkeyFixture $userFolder
 } finally {
     Invoke-InstallerTest "$userFolder\unins000.exe" $silent
 }
 Assert-Clean $userFolder $userLink
+Assert-TaskerHotkey ''
 Write-Host 'Per-user Setup uninstalled cleanly'
 
 # Two independently linked packages exercise a real ProductCode change. The MSI
@@ -86,6 +122,7 @@ try {
         Invoke-TaskerMsi '/i' $previousMsi 'install'
         $installed = $previousMsi
         $previousProduct = Get-TaskerProductCode
+        $expectedHotkey = Set-TaskerHotkeyFixture $machineFolder
         # Simulate the shell's saved copy without interacting with the runner's taskbar.
         Copy-Item -LiteralPath $machineLink -Destination $savedLink
 
@@ -93,6 +130,7 @@ try {
         $installed = "$base.msi"
         if ((Get-TaskerProductCode) -eq $previousProduct) { throw 'MSI upgrade did not change ProductCode' }
         Assert-Installation $machineFolder $machineLink
+        Assert-TaskerHotkey $expectedHotkey
         & $checkShortcut -Shortcut $savedLink -Exe $exe
         $probe = Start-Process -FilePath $savedLink -ArgumentList '--version' -WindowStyle Hidden -PassThru
         if (!$probe -or !$probe.WaitForExit(15000) -or $probe.ExitCode -ne 0) {
@@ -110,4 +148,5 @@ try {
     throw
 }
 Assert-Clean $machineFolder $machineLink
+Assert-TaskerHotkey ''
 Write-Host 'Machine-wide MSI uninstalled cleanly'

@@ -30,14 +30,14 @@ use windows_sys::Win32::{
 
 pub const SERVICE_HELPER: &str = "--tasker-service";
 
-pub(super) fn access_denied(error: &io::Error) -> bool {
+pub(in crate::platform::windows) fn access_denied(error: &io::Error) -> bool {
     matches!(
         error.raw_os_error().map(|code| code as u32),
         Some(ERROR_ACCESS_DENIED | ERROR_ELEVATION_REQUIRED | ERROR_PRIVILEGE_NOT_HELD)
     )
 }
 
-pub(super) fn is_elevated() -> io::Result<bool> {
+pub(in crate::platform::windows) fn is_elevated() -> io::Result<bool> {
     let mut raw = null_mut();
     let mut elevation = TOKEN_ELEVATION::default();
     let mut written = 0;
@@ -103,6 +103,28 @@ pub(super) fn run(name: &str, action: ServiceAction) -> io::Result<()> {
         r#"{SERVICE_HELPER} {} "{name}""#,
         service_verb(action)
     ));
+    run_helper(&parameters)
+}
+
+pub(in crate::platform::windows) fn run_helper(parameters: &[u16]) -> io::Result<()> {
+    let process = launch_helper(parameters)?;
+    let mut code = 0;
+    unsafe {
+        if WaitForSingleObject(process.0, INFINITE) != WAIT_OBJECT_0
+            || GetExitCodeProcess(process.0, &mut code) == 0
+        {
+            return Err(io::Error::last_os_error());
+        }
+    }
+    if code != 0 {
+        return Err(io::Error::from_raw_os_error(code as i32));
+    }
+    Ok(())
+}
+
+// The only executable accepted here is the current Tasker binary. Each caller
+// constructs a typed request and the child validates it again.
+pub(in crate::platform::windows) fn launch_helper(parameters: &[u16]) -> io::Result<Handle> {
     let executable: Vec<u16> = std::env::current_exe()?
         .as_os_str()
         .encode_wide()
@@ -119,7 +141,7 @@ pub(super) fn run(name: &str, action: ServiceAction) -> io::Result<()> {
         ..Default::default()
     };
     // This runs on the command worker. Keep the shell's COM apartment alive for the call.
-    let process = unsafe {
+    unsafe {
         let flags = (COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) as u32;
         let hr = CoInitializeEx(null(), flags);
         if hr < 0 {
@@ -131,20 +153,8 @@ pub(super) fn run(name: &str, action: ServiceAction) -> io::Result<()> {
             Handle::new(info.hProcess)
         };
         CoUninitialize();
-        result?
-    };
-    let mut code = 0;
-    unsafe {
-        if WaitForSingleObject(process.0, INFINITE) != WAIT_OBJECT_0
-            || GetExitCodeProcess(process.0, &mut code) == 0
-        {
-            return Err(io::Error::last_os_error());
-        }
+        result
     }
-    if code != 0 {
-        return Err(io::Error::from_raw_os_error(code as i32));
-    }
-    Ok(())
 }
 
 #[cfg(test)]

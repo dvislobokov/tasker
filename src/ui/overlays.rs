@@ -1,5 +1,16 @@
 use super::*;
 type MenuEntry<'a> = (&'a str, &'static str, Option<bool>, Cmd);
+
+fn process_pair(left: (&'static str, String), right: (&'static str, String)) -> Div {
+    let metric =
+        |(name, value): (&'static str, String)| info_row(name, value).h(px(36.)).flex_1().min_w_0();
+    row()
+        .gap(px(24.))
+        .flex_shrink_0()
+        .child(metric(left))
+        .child(metric(right))
+}
+
 impl Tasker {
     pub(super) fn menu_entries(&self, popup: Popup) -> (&str, Vec<MenuEntry<'_>>) {
         let mut entries: Vec<MenuEntry<'_>> = Vec::new();
@@ -331,12 +342,58 @@ fn confirmation(action: &Confirm) -> (&'static str, String, &'static str, bool) 
                 danger,
             )
         }
+        #[cfg(windows)]
+        Confirm::EnableTcp => (
+            tr::tcp_enable(),
+            tr::tcp_prompt().to_string(),
+            tr::enable(),
+            false,
+        ),
+        Confirm::Container(_, name, operation) => {
+            let (title, action) = match operation {
+                Operation::Start => (tr::container_start(), tr::start()),
+                Operation::Stop => (tr::container_stop(), tr::stop()),
+                Operation::Restart => (tr::container_restart(), tr::restart()),
+            };
+            let danger = *operation != Operation::Start;
+            let info = if danger {
+                format!("{name}\n{}", tr::container_warning())
+            } else {
+                name.clone()
+            };
+            (title, info, action, danger)
+        }
         Confirm::Startup(item) => {
             let (title, button) = if item.enabled {
                 (tr::disable_startup(), tr::disable())
             } else {
                 (tr::enable_startup(), tr::enable())
             };
+            #[cfg(windows)]
+            {
+                let title = if item.scheduled() {
+                    if item.enabled {
+                        tr::startup_task_disable()
+                    } else {
+                        tr::startup_task_enable()
+                    }
+                } else {
+                    title
+                };
+                let identity = format!("{} · {}", item.name, item.source);
+                let mut message = if item.scheduled() {
+                    identity
+                } else {
+                    tr::startup_warning(identity)
+                };
+                let note = item.startup_note();
+                if !note.is_empty() {
+                    message.push('\n');
+                    message.push_str(note);
+                }
+                (title, message, button, item.enabled)
+            }
+            #[cfg(not(windows))]
             (title, tr::startup_warning(&item.name), button, item.enabled)
         }
     }
@@ -534,6 +591,31 @@ impl Tasker {
                 ),
             );
         }
+        #[cfg(windows)]
+        {
+            let switch = row()
+                .gap(px(14.))
+                .py(px(10.))
+                .border_t_1()
+                .border_color(LINE.rgb())
+                .child(
+                    col()
+                        .flex_1()
+                        .gap(px(3.))
+                        .child(label(tr::shortcut_label(), 14., INK))
+                        .child(
+                            div()
+                                .text_size(px(12.))
+                                .line_height(px(17.))
+                                .text_color(MUTED.rgb())
+                                .child(tr::shortcut_hint()),
+                        ),
+                )
+                .child(
+                    toggle(self.shortcut_active).when(self.shortcut_pending, |d| d.opacity(0.55)),
+                );
+            panel = panel.child(self.click("windows-shortcut", switch, Cmd::Shortcut, cx));
+        }
         panel.child(line()).child(
             row()
                 .mt(px(18.))
@@ -549,7 +631,7 @@ impl Tasker {
                 )),
         )
     }
-    fn picker_search(&self) -> Div {
+    pub(super) fn picker_search(&self) -> Div {
         row()
             .h(px(36.))
             .gap(px(8.))
@@ -709,8 +791,17 @@ impl Tasker {
         let Some(p) = self.sample.process(key) else {
             return empty("info", tr::process_exited(), format!("PID {}", key.pid));
         };
-        let path = p.exe.as_ref().map(|v| v.to_string_lossy().to_string());
         let pinned = self.prefs.pins.contains(&p.pin_id());
+        let children = self
+            .sample
+            .processes
+            .iter()
+            .filter(|child| {
+                child.parent == Some(key.pid)
+                    && child.key != key
+                    && child.key.started >= key.started
+            })
+            .count();
         let mut body = col()
             .child(
                 row()
@@ -730,72 +821,111 @@ impl Tasker {
                         cx,
                     )),
             )
-            .child(info_row("PID", format!("{}", key.pid)))
-            .child(info_row(tr::user(), p.owner.clone()))
-            .child(info_row(tr::uptime(), duration(p.runtime)))
-            .child(info_row(
-                tr::cpu_memory(),
-                format!(
-                    "{} %  ·  {}",
-                    decimal(p.usage.cpu as f64, 1),
-                    memory(p.usage.memory)
-                ),
+            .child(process_pair(
+                ("PID", key.pid.to_string()),
+                (tr::user(), p.owner.clone()),
+            ))
+            .child(process_pair(
+                (tr::cpu(), format!("{} %", decimal(p.usage.cpu as f64, 1))),
+                (tr::memory(), memory(p.usage.memory)),
             ));
         if self.sample.measured {
-            body = body
-                .child(info_row(tr::read(), io_speed(p.usage.disk.read)))
-                .child(info_row(tr::write(), io_speed(p.usage.disk.write)));
+            body = body.child(process_pair(
+                (tr::read(), io_speed(p.usage.disk.read)),
+                (tr::write(), io_speed(p.usage.disk.write)),
+            ));
+        }
+        if let Some(traffic) = self.sample.transfers.get(&key) {
+            body = body.child(process_pair(
+                (tr::receive(), io_speed(traffic.received)),
+                (tr::send(), io_speed(traffic.sent)),
+            ));
         }
         for gpu in &self.sample.gpus {
             if let Some(busy) = gpu.process_busy(p.key.pid) {
                 body = body.child(info_row(gpu.name.clone(), speed(busy as f64, "%")));
             }
         }
-        if let Some(threads) = p.threads {
-            body = body.child(info_row(tr::threads(), threads.to_string()));
-        }
-        if let Some(parent) = p.parent {
-            let name = self
-                .sample
-                .by_pid(parent)
-                .map(|p| format!("{} · PID {parent}", p.name))
-                .unwrap_or_else(|| format!("PID {parent}"));
-            body = body.child(info_row(tr::parent_process(), name));
-        }
-        if let Some(path) = path {
-            body = body.child(
-                self.click(
-                    "copy-path",
-                    row()
-                        .mt(px(12.))
-                        .gap(px(10.))
-                        .child(hint(path.clone()).flex_1())
-                        .child(icon("copy", 16., MUTED)),
-                    Cmd::Copy(path),
-                    cx,
+        body = body
+            .child(process_pair(
+                (
+                    tr::threads(),
+                    p.threads.map_or_else(|| "—".into(), |v| v.to_string()),
                 ),
-            );
+                (tr::connections(), p.sockets.to_string()),
+            ))
+            .child(process_pair(
+                (tr::child_processes(), children.to_string()),
+                (tr::uptime(), duration(p.runtime)),
+            ));
+        if let Some(pid) = p.parent {
+            if let Some(parent) = self
+                .sample
+                .by_pid(pid)
+                .filter(|parent| parent.key != key && parent.key.started <= key.started)
+            {
+                let link = row()
+                    .gap(px(8.))
+                    .h(px(36.))
+                    .flex_shrink_0()
+                    .border_b_1()
+                    .border_color(LINE.rgb())
+                    .hover(|d| d.bg(HOVER.rgb()))
+                    .child(hint(tr::parent_process()).flex_shrink_0())
+                    .child(spacer())
+                    .child(label(format!("{}  ·  PID {pid}", parent.name), 13., ACCENT))
+                    .child(icon("arrow-up-right", 14., ACCENT));
+                body = body.child(self.click(
+                    "inspect-parent",
+                    link,
+                    Cmd::Modal(Modal::Process(parent.key)),
+                    cx,
+                ));
+            } else {
+                body = body.child(info_row(tr::parent_process(), format!("PID {pid}")));
+            }
         }
-        body.child(
-            row()
-                .gap(px(8.))
-                .mt(px(18.))
-                .child(self.click(
-                    "to-chart",
-                    button("activity", tr::performance(), Tone::Normal),
-                    Cmd::Compare(Some(key)),
-                    cx,
-                ))
-                .child(self.click(
-                    "to-sockets",
-                    button("network", tr::connections(), Tone::Normal),
-                    Cmd::Sockets(key),
-                    cx,
-                )),
-        )
+        body.child(self.extra_details(p, cx))
+    }
+
+    fn process_footer(&self, key: ProcessKey, cx: &mut Context<Self>) -> Div {
+        row()
+            .gap(px(8.))
+            .flex_shrink_0()
+            .child(self.click(
+                "locate-process",
+                button("arrow-up-right", tr::go_to_process(), Tone::Link),
+                Cmd::ToPid(key.pid),
+                cx,
+            ))
+            .child(spacer())
+            .child(self.click(
+                "to-chart",
+                button("activity", tr::performance(), Tone::Normal),
+                Cmd::Compare(Some(key)),
+                cx,
+            ))
+            .child(self.click(
+                "to-sockets",
+                button("network", tr::connections(), Tone::Normal),
+                Cmd::Sockets(key),
+                cx,
+            ))
     }
     pub(super) fn dialog(&self, modal: Modal, window: &Window, cx: &mut Context<Self>) -> Div {
+        let wide = matches!(
+            modal,
+            Modal::Palette | Modal::Process(_) | Modal::FileUsers | Modal::Environment(_)
+        );
+        let process = match &modal {
+            Modal::Process(key) if self.sample.process(*key).is_some() => Some(*key),
+            _ => None,
+        };
         let (title, body) = match modal {
+            Modal::Palette => (tr::global_search(), self.palette_view(cx)),
+            Modal::Environment(id) => (tr::environment_details(), self.environment_detail(&id, cx)),
+            Modal::FileUsers => (tr::find_file_users(), self.file_users_view(cx)),
+            Modal::Temperatures => (tr::temperatures(), self.temperatures_view()),
             Modal::Confirm(action) => {
                 let (title, description, ok, danger) = confirmation(&action);
                 (
@@ -849,8 +979,9 @@ impl Tasker {
                 let mut body = col();
                 let mac = cfg!(target_os = "macos");
                 for (title, binding) in [
-                    (tr::switch_view(), if mac { "⌥ 1 – 6" } else { "Alt 1 – 6" }),
-                    (tr::search(), if mac { "⌘ K" } else { "Ctrl K" }),
+                    (tr::switch_view(), if mac { "⌥ 1 – 7" } else { "Alt 1 – 7" }),
+                    (tr::global_search(), if mac { "⌘ K" } else { "Ctrl K" }),
+                    (tr::search(), if mac { "⌘ F" } else { "Ctrl F" }),
                     (tr::pause_refresh(), tr::space()),
                     (tr::refresh(), "F5"),
                     (tr::select_row(), "↑   ↓"),
@@ -863,8 +994,14 @@ impl Tasker {
                         if mac { "⌘ Enter" } else { "Ctrl Enter" },
                     ),
                     (tr::settings(), if mac { "⌘ ," } else { "Ctrl ," }),
+                    #[cfg(windows)]
+                    (tr::shortcut_open(), "Ctrl Shift Esc"),
                     (tr::close_or_deselect(), "Esc"),
                 ] {
+                    #[cfg(windows)]
+                    if binding == "Ctrl Shift Esc" && !self.shortcut_active {
+                        continue;
+                    }
                     body = body.child(
                         row()
                             .justify_between()
@@ -973,6 +1110,23 @@ impl Tasker {
                             .overflow_y_scroll()
                             .child(paragraph(item.command.clone())),
                     );
+                #[cfg(windows)]
+                {
+                    if !item.key.is_empty() && item.key != item.name {
+                        body = body.child(hint(item.key.clone()));
+                    }
+                    if item.missing_file {
+                        body = body.child(
+                            row()
+                                .gap(px(8.))
+                                .child(icon("circle-alert", 14., WARN))
+                                .child(paragraph(tr::startup_missing_file())),
+                        );
+                    }
+                    if !item.startup_note().is_empty() {
+                        body = body.child(paragraph(item.startup_note()));
+                    }
+                }
                 if item.editable {
                     body = body.child(row().justify_end().child(self.click(
                         "toggle-start",
@@ -988,14 +1142,14 @@ impl Tasker {
                         Cmd::Modal(Modal::Confirm(Confirm::Startup(item))),
                         cx,
                     )));
-                } else {
+                } else if !cfg!(windows) {
                     body = body.child(hint(tr::read_only()));
                 }
                 (tr::startup(), body)
             }
         };
         let panel = col()
-            .w(px(504.))
+            .w(px(if wide { 612. } else { 504. }))
             .max_h(px(self.layout.height - 44.))
             .p(px(22.))
             .gap(px(14.))
@@ -1005,6 +1159,9 @@ impl Tasker {
             .border_color(LINE.rgb())
             .shadow_xl()
             .occlude()
+            .when(matches!(self.modal, Some(Modal::FileUsers)), |panel| {
+                panel.on_drop::<ExternalPaths>(cx.listener(Self::drop_file))
+            })
             .child(
                 row()
                     .flex_shrink_0()
@@ -1027,7 +1184,8 @@ impl Tasker {
                     .overflow_y_scroll()
                     .min_h_0()
                     .child(body),
-            );
+            )
+            .when_some(process, |d, key| d.child(self.process_footer(key, cx)));
         row()
             .absolute()
             .inset_0()

@@ -1,4 +1,4 @@
-"""Point packaged guides and READMEs at the version in Cargo.toml."""
+"""Point the repository guides and READMEs at the version in Cargo.toml."""
 
 import re
 from pathlib import Path

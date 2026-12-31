@@ -24,7 +24,6 @@ if ($env:WIX) { $wixDirs += (Join-Path $env:WIX 'bin') }
 if (!$MsiOnly) {
     $iscc = Find-PackagingTool 'ISCC.exe' @("$programs\Inno Setup 6", "$env:LOCALAPPDATA\Programs\Inno Setup 6")
 }
-$heat = Find-PackagingTool 'heat.exe' $wixDirs
 $candle = Find-PackagingTool 'candle.exe' $wixDirs
 $light = Find-PackagingTool 'light.exe' $wixDirs
 
@@ -52,27 +51,29 @@ $version = $Matches[1]
 
 $tempRoot = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path
 $work = Join-Path $tempRoot "tasker-wix-$([Guid]::NewGuid().ToString('N'))"
-$support = [IO.Directory]::CreateDirectory("$work\Support").FullName
+[void][IO.Directory]::CreateDirectory($work)
 Push-Location -LiteralPath $work
 try {
-    foreach ($item in 'README.md', 'build.md', 'docs', 'assets', 'licenses') {
-        Copy-Item -LiteralPath (Join-Path $source $item) -Destination $support -Recurse
+    $notices = Join-Path $source 'THIRD-PARTY-NOTICES.txt'
+    if (!(Test-Path -LiteralPath $notices -PathType Leaf)) {
+        # The manual installer workflow also accepts verified ZIPs from older releases.
+        $notices = Join-Path $work 'THIRD-PARTY-NOTICES.txt'
+        & python "$root\scripts\stage-package.py" $work --legacy-windows "$source\licenses"
+        if ($LASTEXITCODE) { throw 'Could not collect notices from the legacy ZIP' }
     }
-    Get-ChildItem -LiteralPath $source -File -Filter 'README.*.md' | Copy-Item -Destination $support
-    $defines = @("TaskerVersion=$version", "TaskerExe=$exe", "TaskerIcon=$icon", "SupportDir=$support")
+    $defines = @("TaskerVersion=$version", "TaskerExe=$exe", "TaskerIcon=$icon", "TaskerNotices=$notices")
+    # Older ZIPs do not recognize --remove-tasker-shortcut and would open the UI.
+    if ([version]$version -ge [version]'1.0.0') { $defines += 'TaskerShortcut=1' }
     if (!$MsiOnly) {
         $innoArgs = $defines | ForEach-Object { "/D$_" }
         & $iscc /Q "/O$output" @innoArgs "$definitions\Tasker.iss"
         if ($LASTEXITCODE) { throw "Inno Setup failed ($LASTEXITCODE)" }
     }
 
-    # Generate stable component GUIDs from installation paths for the shared docs, icons and licenses.
-    & $heat dir $support -nologo -scom -sreg -sfrag -srd -ag -cg SupportFiles -dr INSTALLFOLDER -var var.SupportDir -out Support.wxs
-    if ($LASTEXITCODE) { throw "WiX Heat failed ($LASTEXITCODE)" }
     $wixArgs = $defines | ForEach-Object { "-d$_" }
-    & $candle -nologo -arch x64 @wixArgs "$definitions\Tasker.wxs" Support.wxs
+    & $candle -nologo -arch x64 @wixArgs "$definitions\Tasker.wxs"
     if ($LASTEXITCODE) { throw "WiX Candle failed ($LASTEXITCODE)" }
-    & $light -nologo -spdb -out "$output\Tasker-Windows-x86_64.msi" Tasker.wixobj Support.wixobj
+    & $light -nologo -spdb -out "$output\Tasker-Windows-x86_64.msi" Tasker.wixobj
     if ($LASTEXITCODE) { throw "WiX Light failed ($LASTEXITCODE)" }
 } finally {
     Pop-Location

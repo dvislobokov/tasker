@@ -62,6 +62,8 @@ Windows 版にはデジタル署名がありません。バージョン 0.2.0 �
 - **[スタートアップ](docs/guide.md#network-and-startup)**　ログイン時に起動するアプリを確認し、変更可能な項目を有効または無効にできます。
 - **[ログ](docs/guide.md#services-and-logs)**　サービス、重大度、テキストでイベントを絞り込み、結果を UTF-8 で保存できます。
 
+**[1.0.0 の新機能](docs/guide.md#environments)** — Ctrl/⌘ K での全体検索、ファイルを使用中のプロセスの特定、温度の確認、通信量の比較ができます。**環境**では Docker と WSL を表示できます。Windows では**設定**で Ctrl+Shift+Esc を押すと Tasker が開くように変更できます。
+
 <table>
   <tr>
     <td width="430"><a href="docs/screenshots/disk.png"><img src="docs/screenshots/disk.png" alt="ディスクの読み取りと書き込みのグラフ、プロセスの順位、容量、遅延"></a></td>

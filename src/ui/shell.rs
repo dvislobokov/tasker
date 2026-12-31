@@ -37,8 +37,34 @@ impl Tasker {
                         cx,
                     ))
             });
-        rail = rail.child(mark);
-        let mut nav = col().gap(px(4.)).flex_shrink_0();
+        let palette = row()
+            .h(px(34.))
+            .flex_shrink_0()
+            .mb(px(10.))
+            .rounded(px(8.))
+            .border_1()
+            .border_color(LINE.rgb())
+            .bg(SURFACE.rgb())
+            .hover(|d| d.bg(HOVER.rgb()))
+            .gap(px(8.))
+            .when(mini, |d| d.justify_center())
+            .when(!mini, |d| d.px(px(10.)))
+            .child(icon("search", 16., MUTED))
+            .when(!mini, |d| {
+                d.child(label(tr::search(), 13., SECOND))
+                    .child(spacer())
+                    .child(keys(if cfg!(target_os = "macos") {
+                        "⌘ K"
+                    } else {
+                        "Ctrl K"
+                    }))
+            });
+        rail =
+            rail.child(mark)
+                .child(self.click("palette", palette, Cmd::Modal(Modal::Palette), cx));
+        let mut nav = col()
+            .gap(px(if self.layout.height < 580. { 1. } else { 4. }))
+            .flex_shrink_0();
         for (i, page) in Page::ALL.iter().copied().enumerate() {
             let active = page == self.page;
             let color = if active { NAV_INK } else { SECOND };
@@ -65,7 +91,7 @@ impl Tasker {
             nav = nav.child(self.click(("page", i), el, Cmd::Go(page), cx));
         }
         rail = rail.child(nav);
-        let short = self.layout.height < 680.;
+        let short = self.layout.height < 740.;
         if !mini && !short {
             let mut pins = col()
                 .flex_1()
@@ -275,11 +301,11 @@ impl Tasker {
                 })
                 .when(self.query.is_empty() && !active && !compact, |d| {
                     d.child(self.click(
-                        "ctrl-k",
+                        "ctrl-f",
                         keys(if cfg!(target_os = "macos") {
-                            "⌘ K"
+                            "⌘ F"
                         } else {
-                            "Ctrl K"
+                            "Ctrl F"
                         }),
                         Cmd::Search,
                         cx,
@@ -304,7 +330,12 @@ impl Tasker {
                 .child(spacer())
                 .child(field);
         } else {
-            header = header.child(spacer());
+            header = header.child(spacer()).child(self.click(
+                "temperatures",
+                button("thermometer", tr::temperatures(), Tone::Normal),
+                Cmd::Modal(Modal::Temperatures),
+                cx,
+            ));
         }
         header = header.child(self.click(
             "pause",
@@ -400,9 +431,10 @@ impl Tasker {
                     label(*name, 13., if active { INK } else { SECOND })
                         .when(active, |d| d.font_weight(FontWeight::MEDIUM)),
                 )
-                .when(self.layout.content > 790. || active, |d| {
-                    d.child(hint(self.counts[i].to_string()))
-                });
+                .when(
+                    self.layout.content > 790. || active || self.page == Page::Startup,
+                    |d| d.child(hint(self.counts[i].to_string())),
+                );
             group = group.child(self.click(("tab", i), tab, Cmd::Tab(i), cx));
         }
         group

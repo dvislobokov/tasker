@@ -62,6 +62,8 @@ The Windows packages are unsigned. Starting with v0.2.0, the macOS downloads are
 - **[Startup](docs/guide.md#network-and-startup)** — See what runs at login and enable or disable supported entries.
 - **[Logs](docs/guide.md#services-and-logs)** — Filter events by service, severity or text and export the results as UTF-8.
 
+**[New in 1.0.0](docs/guide.md#environments)** — Search across Tasker with Ctrl/⌘ K, find processes using a file, inspect temperatures and compare network traffic. Open **Environments** for Docker and WSL. On Windows, use **Settings** to make Ctrl+Shift+Esc open Tasker.
+
 <table>
   <tr>
     <td width="430"><a href="docs/screenshots/disk.png"><img src="docs/screenshots/disk.png" alt="Disk activity with separate read and write curves, process ranking, capacity and latency"></a></td>

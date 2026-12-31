@@ -302,7 +302,20 @@ impl Render for Input {
                             underline: None,
                             strikethrough: None,
                         };
-                        let line = window.text_system().shape_line(text, px(13.), &[run], None);
+                        // A narrow window can leave less room than a localized
+                        // placeholder needs. Only shorten the hint, never editable text.
+                        let line =
+                            if empty && bounds.size.width > px(1.) {
+                                let font = run.font.clone();
+                                let mut runs = vec![run];
+                                let hint = cx
+                                    .text_system()
+                                    .line_wrapper(font, px(13.))
+                                    .truncate_line(text, bounds.size.width, "…", &mut runs);
+                                window.text_system().shape_line(hint, px(13.), &runs, None)
+                            } else {
+                                window.text_system().shape_line(text, px(13.), &[run], None)
+                            };
                         let cursor = line.x_for_index(input.cursor);
                         let width = (bounds.size.width - px(3.)).max(px(0.));
                         let offset = if empty {

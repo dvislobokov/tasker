@@ -62,6 +62,8 @@ Los paquetes de Windows no tienen firma digital. A partir de la versión 0.2.0, 
 - **[Inicio](docs/guide.md#network-and-startup)** — Consulta qué aplicaciones se ejecutan al iniciar sesión y activa o desactiva las entradas compatibles.
 - **[Registros](docs/guide.md#services-and-logs)** — Filtra los eventos por servicio, gravedad o texto y exporta los resultados en UTF-8.
 
+**[Novedades de 1.0.0](docs/guide.md#environments)** — Busca en todo Tasker con Ctrl/⌘ K, identifica los procesos que usan un archivo, consulta temperaturas y compara el tráfico. Abre **Entornos** para ver Docker y WSL. En Windows, activa **Abrir Tasker con Ctrl+Mayús+Esc** en **Ajustes**.
+
 <table>
   <tr>
     <td width="430"><a href="docs/screenshots/disk.png"><img src="docs/screenshots/disk.png" alt="Gráficos de lectura y escritura, procesos ordenados por actividad, capacidad del disco y latencia"></a></td>

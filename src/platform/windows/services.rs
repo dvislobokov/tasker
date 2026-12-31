@@ -11,7 +11,7 @@ use windows_sys::Win32::{
     System::Services::*,
 };
 
-mod elevation;
+pub(super) mod elevation;
 pub use elevation::{SERVICE_HELPER, run_service_helper};
 
 struct Sc(SC_HANDLE);

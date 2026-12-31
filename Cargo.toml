@@ -1,6 +1,6 @@
 [package]
 name = "tasker"
-version = "0.2.1"
+version = "1.0.0"
 edition = "2024"
 rust-version = "1.95"
 description = "Native process, service and resource monitor for Windows, Linux and macOS"
@@ -20,29 +20,49 @@ netstat2 = "0.11"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sys-locale = "0.3.2"
-sysinfo = { version = "0.40", default-features = false, features = ["system", "network", "user", "disk"] }
+sysinfo = { version = "0.40", default-features = false, features = ["system", "network", "user", "disk", "component"] }
 unicode-segmentation = { version = "1", optional = true }
 
 [target.'cfg(windows)'.dependencies]
 png = "0.18"
 roxmltree = "0.21"
-winreg = "0.56"
+sha2 = "0.10"
+winreg = { version = "0.56", features = ["transactions"] }
 wmi = { version = "0.18", default-features = false }
-windows = { version = "0.61", features = ["Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }
+windows = { version = "0.61", features = [
+    "ApplicationModel",
+    "Management_Deployment",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_System_Com",
+    "Win32_System_Ole",
+    "Win32_System_TaskScheduler",
+    "Win32_System_Variant",
+    "Win32_System_WinRT",
+] }
 windows-sys = { version = "0.61", features = [
+    "Wdk_Graphics_Direct3D",
     "Wdk_System_SystemInformation",
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Networking_WinSock",
     "Win32_Security",
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
     "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Environment",
     "Win32_System_EventLog",
+    "Win32_System_LibraryLoader",
     "Win32_System_Performance",
     "Win32_System_Registry",
+    "Win32_System_RestartManager",
     "Win32_System_Services",
+    "Win32_System_SystemInformation",
     "Win32_System_Threading",
     "Win32_System_WindowsProgramming",
+    "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }

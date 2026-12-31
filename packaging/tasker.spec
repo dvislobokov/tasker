@@ -22,5 +22,4 @@ cp -a "%{tasker_stage}/usr" "%{buildroot}/"
 %{_bindir}/tasker
 %{_datadir}/applications/tasker.desktop
 %{_datadir}/icons/hicolor/scalable/apps/tasker.svg
-%{_datadir}/doc/tasker
-%{_datadir}/licenses/tasker
+%license %{_datadir}/licenses/tasker

@@ -73,6 +73,12 @@ impl Tasker {
                 cx,
             ))
             .child(spacer())
+            .child(self.click(
+                "file-users",
+                button("file-search", "", Tone::Plain),
+                Cmd::Modal(Modal::FileUsers),
+                cx,
+            ))
             .child(
                 self.click(
                     "process-view",

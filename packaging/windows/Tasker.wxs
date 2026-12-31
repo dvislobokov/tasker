@@ -23,13 +23,29 @@
                         Advertise="yes" WorkingDirectory="INSTALLFOLDER" />
             </File>
           </Component>
+          <Component Id="TaskerNotices" Guid="*" Win64="yes">
+            <File Id="TaskerNoticesFile" Name="THIRD-PARTY-NOTICES.txt"
+                  Source="$(var.TaskerNotices)" KeyPath="yes" />
+          </Component>
         </Directory>
       </Directory>
       <Directory Id="ProgramMenuFolder" />
     </Directory>
+    <?ifdef TaskerShortcut ?>
+    <!-- Remove only this copy's current-user shortcut on a full uninstall.
+         Keep the opt-in setting when the MSI is replaced during an upgrade. -->
+    <CustomAction Id="RemoveTaskerShortcut" FileKey="TaskerExe"
+                  ExeCommand="--remove-tasker-shortcut" Execute="deferred"
+                  Impersonate="yes" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="RemoveTaskerShortcut" Before="RemoveFiles">
+        Installed AND REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE
+      </Custom>
+    </InstallExecuteSequence>
+    <?endif?>
     <Feature Id="Tasker" Title="Tasker" Level="1">
       <ComponentRef Id="TaskerApplication" />
-      <ComponentGroupRef Id="SupportFiles" />
+      <ComponentRef Id="TaskerNotices" />
     </Feature>
   </Product>
 </Wix>
